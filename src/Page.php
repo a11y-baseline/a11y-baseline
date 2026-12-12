@@ -103,7 +103,7 @@ final class Page {
 				return '' !== $pair && 'ver' !== strtolower( (string) strtok( $pair, '=' ) );
 			}
 		);
-		$base = substr( $url, 0, $question );
+		$base   = substr( $url, 0, $question );
 		return ( array() === $params ? $base : $base . '?' . implode( '&', $params ) ) . $fragment;
 	}
 

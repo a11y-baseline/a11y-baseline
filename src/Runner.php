@@ -59,7 +59,8 @@ final class Runner {
 	 * Host-independent path so a baseline made locally also matches in CI.
 	 */
 	public static function pathOf( string $url ): string {
-		$parts = parse_url( $url );
+		// WordPress-free core; parse_url() is consistent on the supported PHP versions (7.4+).
+		$parts = parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 		$path  = isset( $parts['path'] ) && '' !== $parts['path'] ? $parts['path'] : '/';
 		if ( isset( $parts['query'] ) && '' !== $parts['query'] ) {
 			$path .= '?' . $parts['query'];

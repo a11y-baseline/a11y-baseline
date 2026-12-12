@@ -18,7 +18,7 @@ final class ImgAlt extends AbstractRule {
 
 	public function check( Page $page ): array {
 		$issues = array();
-		$query = '//img[not(@alt)] | //input[translate(@type,"IMAGE","image")="image"][not(@alt)]';
+		$query  = '//img[not(@alt)] | //input[translate(@type,"IMAGE","image")="image"][not(@alt)]';
 		foreach ( $page->query( $query ) as $img ) {
 			if ( self::isHidden( $img ) || '' !== trim( $img->getAttribute( 'aria-label' ) ) || '' !== $page->labelledByText( $img ) ) {
 				continue;

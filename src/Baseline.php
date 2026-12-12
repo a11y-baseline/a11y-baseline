@@ -53,7 +53,8 @@ final class Baseline {
 	}
 
 	public function toJson(): string {
-		return (string) json_encode(
+		// The core has no WordPress dependency, so wp_json_encode() is not available here.
+		return (string) json_encode( // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
 			array(
 				'version' => self::VERSION,
 				'issues'  => (object) $this->counts,
