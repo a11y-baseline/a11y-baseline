@@ -1,0 +1,52 @@
+=== A11y Baseline ===
+Contributors: edevsh
+Tags: accessibility, wcag, wp-cli, ci, a11y
+Requires at least: 6.4
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Accessibility checks for WP-CLI and CI. Record existing issues in a baseline, then fail builds only when new issues appear.
+
+== Description ==
+
+A11y Baseline adds a `wp a11y scan` command for developers and agencies. It fetches your pages, checks the HTML for common accessibility problems and compares the result with a baseline file you commit to your repository. Old issues do not block you; new ones do.
+
+* No browser, no external service, no tracking. Pages are fetched by your own site and checked locally.
+* No admin screens or overlays.
+* Exit code 1 when new issues are found, so it works in any CI system.
+
+Checks in this version:
+
+* `html-lang` – the page has no `lang` attribute.
+* `img-alt` – images without an `alt` attribute.
+* `link-name` – links without an accessible name.
+* `button-name` – buttons without an accessible name.
+* `form-label` – form fields without a label.
+* `heading-order` – heading levels that skip (h2 to h4).
+* `duplicate-id` – repeated `id` values.
+* `frame-title` – iframes without a title.
+
+Automated checks find only part of all accessibility problems. Use them together with manual testing.
+
+== Installation ==
+
+1. Install and activate the plugin.
+2. Run `wp a11y scan` in the site directory.
+
+== Frequently Asked Questions ==
+
+= How do I use it in CI? =
+
+Run `wp a11y scan --baseline=a11y-baseline.json --update-baseline` once and commit the file. In CI run `wp a11y scan --baseline=a11y-baseline.json`. The command exits with code 1 when there are new issues.
+
+= Does it work on local sites with self-signed certificates? =
+
+Yes, add `--insecure`.
+
+== Changelog ==
+
+= 0.1.0 =
+* First version: eight checks, baseline file, table, JSON and count output.
