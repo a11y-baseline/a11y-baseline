@@ -25,7 +25,18 @@ final class ReportTest extends TestCase
 
     public function test_exit_code_is_1_only_when_there_are_new_issues(): void
     {
-        $this->assertSame(0, Report::exitCode([]));
-        $this->assertSame(1, Report::exitCode([new Issue('img-alt', '/', '<img>', 'm')]));
+        $this->assertSame(Report::EXIT_OK, Report::exitCode([], 3));
+        $this->assertSame(Report::EXIT_NEW_ISSUES, Report::exitCode([new Issue('img-alt', '/', '<img>', 'm')], 3));
+    }
+
+    public function test_exit_code_is_2_when_no_page_could_be_scanned(): void
+    {
+        // A site that is unreachable from the CLI (e.g. loopback inside Docker) must not pass CI.
+        $this->assertSame(Report::EXIT_ERROR, Report::exitCode([], 0));
+    }
+
+    public function test_exit_codes_are_distinct_and_follow_linter_convention(): void
+    {
+        $this->assertSame([0, 1, 2], [Report::EXIT_OK, Report::EXIT_NEW_ISSUES, Report::EXIT_ERROR]);
     }
 }
