@@ -115,6 +115,21 @@ final class Page {
 		if ( '' !== $label ) {
 			return $label;
 		}
+		$label = $this->labelledByText( $el );
+		if ( '' !== $label ) {
+			return $label;
+		}
+		$text = trim( (string) preg_replace( '/\s+/u', ' ', $this->visibleText( $el ) ) );
+		if ( '' !== $text ) {
+			return $text;
+		}
+		return trim( $el->getAttribute( 'title' ) );
+	}
+
+	/**
+	 * Text of the elements an aria-labelledby attribute points to.
+	 */
+	public function labelledByText( \DOMElement $el ): string {
 		$ids = preg_split( '/\s+/', trim( $el->getAttribute( 'aria-labelledby' ) ) );
 		foreach ( (array) $ids as $id ) {
 			if ( '' === $id ) {
@@ -131,11 +146,15 @@ final class Page {
 				return trim( $ref->textContent );
 			}
 		}
-		$text = trim( (string) preg_replace( '/\s+/u', ' ', $this->visibleText( $el ) ) );
-		if ( '' !== $text ) {
-			return $text;
-		}
-		return trim( $el->getAttribute( 'title' ) );
+		return '';
+	}
+
+	/**
+	 * Hidden from everyone, so it gives no name: hidden attribute or inline display:none.
+	 */
+	public static function isHiddenFromAll( \DOMElement $el ): bool {
+		return $el->hasAttribute( 'hidden' )
+			|| 1 === preg_match( '/(^|;)\s*display\s*:\s*none/i', $el->getAttribute( 'style' ) );
 	}
 
 	private function visibleText( \DOMNode $node ): string {
@@ -144,7 +163,7 @@ final class Page {
 			if ( $child instanceof \DOMText ) {
 				$out .= $child->data;
 			} elseif ( $child instanceof \DOMElement ) {
-				if ( 'true' === $child->getAttribute( 'aria-hidden' ) ) {
+				if ( 'true' === $child->getAttribute( 'aria-hidden' ) || self::isHiddenFromAll( $child ) ) {
 					continue;
 				}
 				if ( 'img' === $child->tagName ) {

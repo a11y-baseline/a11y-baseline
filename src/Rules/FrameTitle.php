@@ -21,7 +21,7 @@ final class FrameTitle extends AbstractRule {
 			if ( self::isHidden( $frame ) ) {
 				continue;
 			}
-			if ( '' === trim( $frame->getAttribute( 'title' ) ) && '' === trim( $frame->getAttribute( 'aria-label' ) ) ) {
+			if ( '' === trim( $frame->getAttribute( 'title' ) ) && '' === trim( $frame->getAttribute( 'aria-label' ) ) && '' === $page->labelledByText( $frame ) ) {
 				$issues[] = $this->issue( $page, $frame, 'Iframe has no title attribute.' );
 			}
 		}

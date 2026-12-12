@@ -21,7 +21,7 @@ A11y Baseline adds a `wp a11y scan` command for developers and agencies. It fetc
 Checks in this version:
 
 * `html-lang` – the page has no `lang` attribute.
-* `img-alt` – images without an `alt` attribute.
+* `img-alt` – images and image buttons without an `alt` attribute.
 * `link-name` – links without an accessible name.
 * `button-name` – buttons without an accessible name.
 * `form-label` – form fields without a label.
