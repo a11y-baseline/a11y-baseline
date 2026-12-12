@@ -12,6 +12,23 @@ wp a11y scan --format=json
 
 Exit status: `0` no new issues, `1` new issues, `2` error or no page could be scanned.
 
+## Custom output formats
+
+Other plugins can add `--format` values. Implement `A11yBaseline\Format\Formatter` and register it:
+
+```php
+add_filter( 'a11y_baseline_formatters', function ( array $formatters ) {
+	$formatters[] = new My_Csv_Formatter(); // id() returns 'csv'
+	return $formatters;
+} );
+```
+
+```bash
+wp a11y scan --baseline=a11y-baseline.json --format=csv > report.csv
+```
+
+`format()` receives a `ScanReport` (new issues, all issues, pages scanned, fetch errors) and returns a string that is written to standard output. The exit status is the same for every format. Built-in formats (`table`, `json`, `count`) cannot be replaced; invalid entries are skipped with a warning.
+
 ## Development
 
 Written test-first. Core logic (`Scanner`, rules, `Baseline`, `Runner`, `Report`) has no WordPress dependency and is unit tested; `src/WordPress` and `src/Cli` are thin adapters.
@@ -30,6 +47,7 @@ npx @wordpress/env run cli wp a11y scan
 - `src/Scanner.php`, `src/Rules/*` – HTML checks.
 - `src/Baseline.php` – fingerprint-based baseline (host-independent paths, whitespace-insensitive).
 - `src/Runner.php` – fetches URLs and scans HTML responses.
+- `src/Format/*` – `Formatter` contract and registry for formats added by other plugins.
 - `src/Cli/ScanCommand.php` – `wp a11y scan`.
 - `src/WordPress/*` – WordPress HTTP API fetcher and URL collection.
 
