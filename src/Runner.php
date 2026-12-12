@@ -34,6 +34,10 @@ final class Runner {
 				$on_progress( $url, $i + 1, $total );
 			}
 			$response = $this->fetcher->fetch( $url );
+			if ( '' !== $response->error ) {
+				$result->errors[ $url ] = $response->error;
+				continue;
+			}
 			if ( $response->status < 200 || $response->status >= 300 ) {
 				$result->errors[ $url ] = 'HTTP ' . $response->status;
 				continue;

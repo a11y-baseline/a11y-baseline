@@ -16,10 +16,14 @@ final class FetchResult {
 	/** @var string */
 	public $body;
 
-	public function __construct( int $status, string $content_type, string $body ) {
+	/** @var string Transport error (DNS, TLS, refused connection); empty when a response arrived. */
+	public $error;
+
+	public function __construct( int $status, string $content_type, string $body, string $error = '' ) {
 		$this->status      = $status;
 		$this->contentType = $content_type;
 		$this->body        = $body;
+		$this->error       = $error;
 	}
 
 	public function isHtml(): bool {
