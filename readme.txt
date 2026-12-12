@@ -25,7 +25,7 @@ Checks in this version:
 * `link-name` – links without an accessible name.
 * `button-name` – buttons without an accessible name.
 * `form-label` – form fields without a label.
-* `heading-order` – heading levels that skip (h2 to h4).
+* `heading-order` – heading levels that skip (h2 to h4). This is a best practice, not a WCAG requirement; turn it off with `--skip=heading-order`.
 * `duplicate-id` – repeated `id` values that a label or ARIA attribute refers to.
 * `frame-title` – iframes without a title.
 
