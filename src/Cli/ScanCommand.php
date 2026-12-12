@@ -8,6 +8,8 @@
 namespace A11yBaseline\Cli;
 
 use A11yBaseline\Baseline;
+use A11yBaseline\Format\FormatterRegistry;
+use A11yBaseline\Format\ScanReport;
 use A11yBaseline\Report;
 use A11yBaseline\Runner;
 use A11yBaseline\Scanner;
@@ -48,13 +50,9 @@ final class ScanCommand {
 	 * : Write all current issues to the baseline file and exit 0.
 	 *
 	 * [--format=<format>]
-	 * : Output format.
+	 * : Output format: table, json, count, or a format added by another plugin through the `a11y_baseline_formatters` filter.
 	 * ---
 	 * default: table
-	 * options:
-	 *   - table
-	 *   - json
-	 *   - count
 	 * ---
 	 *
 	 * [--insecure]
@@ -85,6 +83,11 @@ final class ScanCommand {
 		$format        = Utils\get_flag_value( $assoc_args, 'format', 'table' );
 		$baseline_file = Utils\get_flag_value( $assoc_args, 'baseline', '' );
 		$update        = (bool) Utils\get_flag_value( $assoc_args, 'update-baseline', false );
+
+		$formats = $this->formatters();
+		if ( ! $formats->has( $format ) ) {
+			WP_CLI::error( sprintf( 'Unknown format "%s". Available formats: %s.', $format, implode( ', ', $formats->ids() ) ), Report::EXIT_ERROR );
+		}
 
 		if ( $update && '' === $baseline_file ) {
 			WP_CLI::error( '--update-baseline needs --baseline=<file>.', Report::EXIT_ERROR );
@@ -125,7 +128,12 @@ final class ScanCommand {
 
 		$new = '' === $baseline_file ? $result->issues : $this->loadBaseline( $baseline_file )->newIssues( $result->issues );
 
-		$this->output( $new, $format );
+		$formatter = $formats->get( $format );
+		if ( null !== $formatter ) {
+			WP_CLI::line( rtrim( $formatter->format( ScanReport::fromRun( $result, $new ) ), "\n" ) );
+		} else {
+			$this->output( $new, $format );
+		}
 
 		if ( 'table' === $format ) {
 			$known = count( $result->issues ) - count( $new );
@@ -138,6 +146,24 @@ final class ScanCommand {
 		}
 
 		WP_CLI::halt( Report::exitCode( $new, $result->scanned ) );
+	}
+
+	/**
+	 * Built-in formats plus those added with the `a11y_baseline_formatters` filter.
+	 */
+	private function formatters(): FormatterRegistry {
+		/**
+		 * Filters the extra output formats for `wp a11y scan --format=<id>`.
+		 *
+		 * @since 0.2.0
+		 *
+		 * @param \A11yBaseline\Format\Formatter[] $formatters Formatters to add. Built-in formats (table, json, count) cannot be replaced.
+		 */
+		$registry = new FormatterRegistry( (array) apply_filters( 'a11y_baseline_formatters', array() ) );
+		foreach ( $registry->rejected() as $reason ) {
+			WP_CLI::warning( $reason );
+		}
+		return $registry;
 	}
 
 	/**

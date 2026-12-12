@@ -52,6 +52,10 @@ Yes, add `--insecure`.
 
 == Changelog ==
 
+= Unreleased =
+* Other plugins can add output formats with the `a11y_baseline_formatters` filter (see README).
+* An unknown `--format` now lists the available formats.
+
 = 0.1.0 =
 * First version: eight checks, baseline file, table, JSON and count output.
 * `--page` selects single pages (`--url` is a WP-CLI global parameter).

@@ -37,4 +37,12 @@ final class ScanCommandSynopsisTest extends TestCase
     {
         $this->assertContains('page', $this->optionNames());
     }
+
+    public function test_format_has_no_fixed_options_list_so_other_plugins_can_add_formats(): void
+    {
+        // WP-CLI rejects any value outside a synopsis `options:` list before the command runs.
+        $doc = (string) (new \ReflectionMethod(ScanCommand::class, '__invoke'))->getDocComment();
+        $this->assertSame(1, preg_match('/\[--format=<format>\](.*?)(?=\n\s*\*\s*\[--|\n\s*\*\s*##)/s', $doc, $m));
+        $this->assertStringNotContainsString('options:', $m[1]);
+    }
 }
