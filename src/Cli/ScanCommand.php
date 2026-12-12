@@ -22,8 +22,8 @@ final class ScanCommand {
 	 *
 	 * ## OPTIONS
 	 *
-	 * [--url=<url>]
-	 * : Scan only this URL. Repeat by passing a comma-separated list.
+	 * [--page=<url>]
+	 * : Scan only these URLs (comma-separated). Not `--url`: that is a WP-CLI global parameter.
 	 *
 	 * [--post_type=<types>]
 	 * : Comma-separated post types to scan.
@@ -56,10 +56,17 @@ final class ScanCommand {
 	 * [--insecure]
 	 * : Skip TLS certificate checks (for local sites with self-signed certificates).
 	 *
+	 * ## EXIT STATUS
+	 *
+	 * 0 = no new issues, 1 = new issues, 2 = error or no page could be scanned.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     # Scan the home page and the 50 most recently modified pages and posts.
 	 *     $ wp a11y scan
+	 *
+	 *     # Scan two pages only.
+	 *     $ wp a11y scan --page=https://example.test/,https://example.test/contact/
 	 *
 	 *     # Record today's issues, then fail CI only on new ones.
 	 *     $ wp a11y scan --baseline=a11y-baseline.json --update-baseline
@@ -76,7 +83,7 @@ final class ScanCommand {
 		$update        = (bool) Utils\get_flag_value( $assoc_args, 'update-baseline', false );
 
 		if ( $update && '' === $baseline_file ) {
-			WP_CLI::error( '--update-baseline needs --baseline=<file>.' );
+			WP_CLI::error( '--update-baseline needs --baseline=<file>.', Report::EXIT_ERROR );
 		}
 
 		$urls = $this->urls( $assoc_args );
@@ -93,6 +100,10 @@ final class ScanCommand {
 
 		foreach ( $result->errors as $url => $reason ) {
 			WP_CLI::warning( sprintf( 'Skipped %s: %s', $url, $reason ) );
+		}
+
+		if ( 0 === $result->scanned ) {
+			WP_CLI::error( 'No page could be scanned. Check that the site URL is reachable from this machine.', Report::EXIT_ERROR );
 		}
 
 		if ( $update ) {
@@ -115,7 +126,7 @@ final class ScanCommand {
 			}
 		}
 
-		WP_CLI::halt( Report::exitCode( $new ) );
+		WP_CLI::halt( Report::exitCode( $new, $result->scanned ) );
 	}
 
 	/**
@@ -123,33 +134,33 @@ final class ScanCommand {
 	 * @return string[]
 	 */
 	private function urls( array $assoc_args ): array {
-		$url = (string) Utils\get_flag_value( $assoc_args, 'url', '' );
+		$url = (string) Utils\get_flag_value( $assoc_args, 'page', '' );
 		if ( '' !== $url ) {
 			return array_values( array_filter( array_map( 'trim', explode( ',', $url ) ) ) );
 		}
 		$types = array_filter( array_map( 'trim', explode( ',', (string) Utils\get_flag_value( $assoc_args, 'post_type', 'page,post' ) ) ) );
 		$limit = (int) Utils\get_flag_value( $assoc_args, 'limit', 50 );
 		if ( $limit < 1 ) {
-			WP_CLI::error( '--limit must be at least 1.' );
+			WP_CLI::error( '--limit must be at least 1.', Report::EXIT_ERROR );
 		}
 		return ( new UrlCollector() )->collect( $types, $limit );
 	}
 
 	private function loadBaseline( string $file ): Baseline {
 		if ( ! is_readable( $file ) ) {
-			WP_CLI::error( sprintf( 'Cannot read baseline file %s. Create it with --update-baseline.', $file ) );
+			WP_CLI::error( sprintf( 'Cannot read baseline file %s. Create it with --update-baseline.', $file ), Report::EXIT_ERROR );
 		}
 		try {
 			return Baseline::fromJson( (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file chosen by the CLI user.
 		} catch ( \InvalidArgumentException $e ) {
-			WP_CLI::error( $e->getMessage() );
+			WP_CLI::error( $e->getMessage(), Report::EXIT_ERROR );
 		}
 	}
 
 	private function writeBaseline( string $file, string $json ): void {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Local file chosen by the CLI user.
 		if ( false === file_put_contents( $file, $json ) ) {
-			WP_CLI::error( sprintf( 'Cannot write baseline file %s.', $file ) );
+			WP_CLI::error( sprintf( 'Cannot write baseline file %s.', $file ), Report::EXIT_ERROR );
 		}
 	}
 

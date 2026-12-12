@@ -9,6 +9,15 @@ namespace A11yBaseline;
 
 final class Report {
 
+	/** No new issues. */
+	const EXIT_OK = 0;
+
+	/** New issues compared with the baseline. */
+	const EXIT_NEW_ISSUES = 1;
+
+	/** The scan could not run or scanned nothing, so the result cannot be trusted. */
+	const EXIT_ERROR = 2;
+
 	/**
 	 * @param Issue[] $issues
 	 * @return array<int,array{rule:string,path:string,snippet:string,message:string}>
@@ -37,8 +46,12 @@ final class Report {
 
 	/**
 	 * @param Issue[] $new_issues
+	 * @param int     $pages_scanned Pages that were fetched and checked.
 	 */
-	public static function exitCode( array $new_issues ): int {
-		return array() === $new_issues ? 0 : 1;
+	public static function exitCode( array $new_issues, int $pages_scanned ): int {
+		if ( 0 === $pages_scanned ) {
+			return self::EXIT_ERROR;
+		}
+		return array() === $new_issues ? self::EXIT_OK : self::EXIT_NEW_ISSUES;
 	}
 }

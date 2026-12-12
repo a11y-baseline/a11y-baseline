@@ -4,11 +4,13 @@ Accessibility checks for WordPress in WP-CLI and CI. Record existing issues in a
 
 ```bash
 wp a11y scan                                                    # scan home + 50 latest pages/posts
-wp a11y scan --url=https://example.test/contact/                # one page
+wp a11y scan --page=https://example.test/contact/               # one page (not --url: WP-CLI global)
 wp a11y scan --baseline=a11y-baseline.json --update-baseline    # record current issues
 wp a11y scan --baseline=a11y-baseline.json                      # exit 1 only on new issues
 wp a11y scan --format=json
 ```
+
+Exit status: `0` no new issues, `1` new issues, `2` error or no page could be scanned.
 
 ## Development
 

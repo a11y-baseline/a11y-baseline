@@ -40,7 +40,11 @@ Automated checks find only part of all accessibility problems. Use them together
 
 = How do I use it in CI? =
 
-Run `wp a11y scan --baseline=a11y-baseline.json --update-baseline` once and commit the file. In CI run `wp a11y scan --baseline=a11y-baseline.json`. The command exits with code 1 when there are new issues.
+Run `wp a11y scan --baseline=a11y-baseline.json --update-baseline` once and commit the file. In CI run `wp a11y scan --baseline=a11y-baseline.json`. The command exits with code 1 when there are new issues and 2 when it could not scan any page (for example, the site is not reachable from the CI machine).
+
+= How do I scan only some pages? =
+
+Use `--page=<url>` with one URL or a comma-separated list. (`--url` is a WP-CLI global parameter and is not passed to the command.)
 
 = Does it work on local sites with self-signed certificates? =
 
