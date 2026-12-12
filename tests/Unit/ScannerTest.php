@@ -119,4 +119,18 @@ final class ScannerTest extends TestCase
     {
         $this->assertSame([], $this->scan('<main><section><h1>Salam dünya ə</h1><nav><a href="/">Ana səhifə</a></nav></section></main>', 'az'));
     }
+
+    public function test_rules_can_be_skipped_by_id(): void
+    {
+        $scanner = new Scanner(Scanner::defaultRules(['heading-order']));
+        $issues  = $scanner->scan('<html lang="en"><body><h1>A</h1><h3>B</h3></body></html>', '/');
+        $this->assertSame([], $issues);
+    }
+
+    public function test_skipping_an_unknown_rule_is_an_error(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('heading-ordr');
+        Scanner::defaultRules(['heading-ordr']);
+    }
 }
