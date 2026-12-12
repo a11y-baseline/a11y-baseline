@@ -2,7 +2,7 @@
 Contributors: edevsh
 Tags: accessibility, wcag, wp-cli, ci, a11y
 Requires at least: 6.4
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -54,3 +54,8 @@ Yes, add `--insecure`.
 
 = 0.1.0 =
 * First version: eight checks, baseline file, table, JSON and count output.
+* `--page` selects single pages (`--url` is a WP-CLI global parameter).
+* `--skip=<rules>` turns off rules, for example `heading-order`.
+* Exit code 2 when the scan fails or no page could be scanned.
+* `duplicate-id` reports only ids that labels or ARIA attributes refer to.
+* Baselines ignore `?ver=` asset versions and numbered generated class names.

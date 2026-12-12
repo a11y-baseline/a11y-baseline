@@ -1,0 +1,15 @@
+# Files left out of the plugin zip (wp dist-archive).
+/.git
+/.github
+/.gitignore
+/.distignore
+/.wp-env.json
+/.phpunit.result.cache
+/composer.json
+/composer.lock
+/phpcs.xml.dist
+/phpunit.xml.dist
+/tests
+/vendor
+/node_modules
+/README.md
