@@ -133,4 +133,22 @@ final class ScannerTest extends TestCase
         $this->expectExceptionMessage('heading-ordr');
         Scanner::defaultRules(['heading-ordr']);
     }
+
+    public function test_img_and_iframe_named_by_aria_labelledby_are_ok(): void
+    {
+        $this->assertSame([], $this->scan(
+            '<p id="cap">Team photo</p><img src="t.jpg" aria-labelledby="cap">'
+            . '<p id="map">Office map</p><iframe src="https://e.x" aria-labelledby="map"></iframe>'
+        ));
+    }
+
+    public function test_text_hidden_with_hidden_attribute_does_not_name_a_link(): void
+    {
+        $this->assertSame(['link-name'], $this->ruleIds($this->scan('<a href="/x"><span hidden>Home</span></a>')));
+    }
+
+    public function test_image_input_without_alt_is_reported(): void
+    {
+        $this->assertSame(['img-alt'], $this->ruleIds($this->scan('<input type="image" src="go.png"><input type="image" src="ok.png" alt="Search">')));
+    }
 }
