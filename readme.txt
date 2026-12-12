@@ -26,7 +26,7 @@ Checks in this version:
 * `button-name` – buttons without an accessible name.
 * `form-label` – form fields without a label.
 * `heading-order` – heading levels that skip (h2 to h4).
-* `duplicate-id` – repeated `id` values.
+* `duplicate-id` – repeated `id` values that a label or ARIA attribute refers to.
 * `frame-title` – iframes without a title.
 
 Automated checks find only part of all accessibility problems. Use them together with manual testing.
