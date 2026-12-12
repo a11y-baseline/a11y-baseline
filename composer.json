@@ -9,21 +9,32 @@
         "ext-libxml": "*"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.6"
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpunit/phpunit": "^9.6",
+        "wp-coding-standards/wpcs": "^3.1"
     },
     "autoload": {
-        "psr-4": { "A11yBaseline\\": "src/" }
+        "psr-4": {
+            "A11yBaseline\\": "src/"
+        }
     },
     "autoload-dev": {
-        "psr-4": { "A11yBaseline\\Tests\\": "tests/" }
+        "psr-4": {
+            "A11yBaseline\\Tests\\": "tests/"
+        }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "lint": "phpcs"
     },
     "config": {
         "platform": {
             "php": "7.4.33"
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
     }
 }

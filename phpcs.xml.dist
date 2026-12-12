@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<ruleset name="A11y Baseline">
+	<description>WordPress Coding Standards for A11y Baseline.</description>
+
+	<file>a11y-baseline.php</file>
+	<file>src</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<!-- Lowest PHP version the plugin supports (see "Requires PHP"). -->
+	<config name="testVersion" value="7.4-"/>
+	<config name="minimum_wp_version" value="6.4"/>
+
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress-Extra">
+		<!-- src/ follows PSR-4 (Composer autoload): file names match class names and methods are camelCase. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<exclude name="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid"/>
+		<exclude name="WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase"/>
+		<exclude name="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="a11y-baseline"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="A11yBaseline"/>
+				<element value="a11y_baseline"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>
