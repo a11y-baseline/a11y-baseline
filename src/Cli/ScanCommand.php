@@ -10,6 +10,7 @@ namespace A11yBaseline\Cli;
 use A11yBaseline\Baseline;
 use A11yBaseline\Report;
 use A11yBaseline\Runner;
+use A11yBaseline\Scanner;
 use A11yBaseline\WordPress\UrlCollector;
 use A11yBaseline\WordPress\WpFetcher;
 use WP_CLI;
@@ -36,6 +37,9 @@ final class ScanCommand {
 	 * ---
 	 * default: 50
 	 * ---
+	 *
+	 * [--skip=<rules>]
+	 * : Comma-separated rule ids to leave out, e.g. heading-order (a best practice, not a WCAG requirement).
 	 *
 	 * [--baseline=<file>]
 	 * : Baseline JSON file. Issues listed in it are ignored.
@@ -88,7 +92,14 @@ final class ScanCommand {
 
 		$urls = $this->urls( $assoc_args );
 
-		$runner = new Runner( new WpFetcher( ! Utils\get_flag_value( $assoc_args, 'insecure', false ) ) );
+		$skip = array_filter( array_map( 'trim', explode( ',', (string) Utils\get_flag_value( $assoc_args, 'skip', '' ) ) ) );
+		try {
+			$scanner = new Scanner( Scanner::defaultRules( $skip ) );
+		} catch ( \InvalidArgumentException $e ) {
+			WP_CLI::error( $e->getMessage(), Report::EXIT_ERROR );
+		}
+
+		$runner = new Runner( new WpFetcher( ! Utils\get_flag_value( $assoc_args, 'insecure', false ) ), $scanner );
 		$result = $runner->run(
 			$urls,
 			static function ( string $url, int $i, int $total ) use ( $format ): void {

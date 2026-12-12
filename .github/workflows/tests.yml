@@ -24,3 +24,16 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/phpunit
+
+  phpcs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, libxml, mbstring
+          coverage: none
+          tools: cs2pr
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpcs -q --report=checkstyle | cs2pr

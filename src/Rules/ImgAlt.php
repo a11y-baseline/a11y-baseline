@@ -1,6 +1,7 @@
 <?php
 /**
- * WCAG 1.1.1: images need an alt attribute (empty alt marks decorative images).
+ * WCAG 1.1.1: images and image buttons need an alt attribute (empty alt marks decorative
+ * images), unless aria-label or aria-labelledby names them (axe image-alt, input-image-alt).
  *
  * @package A11yBaseline
  */
@@ -17,11 +18,14 @@ final class ImgAlt extends AbstractRule {
 
 	public function check( Page $page ): array {
 		$issues = array();
-		foreach ( $page->query( '//img[not(@alt)]' ) as $img ) {
-			if ( self::isHidden( $img ) || '' !== trim( $img->getAttribute( 'aria-label' ) ) ) {
+		$query  = '//img[not(@alt)] | //input[translate(@type,"IMAGE","image")="image"][not(@alt)]';
+		foreach ( $page->query( $query ) as $img ) {
+			if ( self::isHidden( $img ) || '' !== trim( $img->getAttribute( 'aria-label' ) ) || '' !== $page->labelledByText( $img ) ) {
 				continue;
 			}
-			$issues[] = $this->issue( $page, $img, 'Image has no alt attribute. Add alt text, or alt="" if it is decorative.' );
+			$issues[] = 'input' === $img->tagName
+				? $this->issue( $page, $img, 'Image button has no alt attribute. Add alt text that says what the button does.' )
+				: $this->issue( $page, $img, 'Image has no alt attribute. Add alt text, or alt="" if it is decorative.' );
 		}
 		return $issues;
 	}

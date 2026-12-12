@@ -94,9 +94,20 @@ final class ScannerTest extends TestCase
         $this->assertStringContainsString('h4', $issues[0]->snippet);
     }
 
-    public function test_duplicate_id_is_reported_once_per_extra_occurrence(): void
+    public function test_duplicate_id_referenced_by_a_label_or_aria_is_reported(): void
     {
-        $this->assertSame(['duplicate-id', 'duplicate-id'], $this->ruleIds($this->scan('<p id="a">1</p><p id="a">2</p><p id="a">3</p>')));
+        // axe-core duplicate-id-aria, WCAG 4.1.2: a reference to a non-unique id is ambiguous.
+        $issues = $this->scan(
+            '<label for="e">Email</label><input id="e" type="email"><span id="e">x</span>'
+            . '<button aria-describedby="h">Go</button><p id="h">1</p><p id="h">2</p><p id="h">3</p>'
+        );
+        $this->assertSame(['duplicate-id', 'duplicate-id', 'duplicate-id'], $this->ruleIds($issues));
+    }
+
+    public function test_unreferenced_duplicate_id_is_not_reported(): void
+    {
+        // WCAG 2.2 removed 4.1.1 Parsing; axe-core deprecated the plain duplicate-id rule.
+        $this->assertSame([], $this->scan('<p id="a">1</p><p id="a">2</p>'));
     }
 
     public function test_iframe_without_title_is_reported(): void
@@ -107,5 +118,37 @@ final class ScannerTest extends TestCase
     public function test_handles_utf8_and_html5_tags_without_warnings(): void
     {
         $this->assertSame([], $this->scan('<main><section><h1>Salam dünya ə</h1><nav><a href="/">Ana səhifə</a></nav></section></main>', 'az'));
+    }
+
+    public function test_rules_can_be_skipped_by_id(): void
+    {
+        $scanner = new Scanner(Scanner::defaultRules(['heading-order']));
+        $issues  = $scanner->scan('<html lang="en"><body><h1>A</h1><h3>B</h3></body></html>', '/');
+        $this->assertSame([], $issues);
+    }
+
+    public function test_skipping_an_unknown_rule_is_an_error(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('heading-ordr');
+        Scanner::defaultRules(['heading-ordr']);
+    }
+
+    public function test_img_and_iframe_named_by_aria_labelledby_are_ok(): void
+    {
+        $this->assertSame([], $this->scan(
+            '<p id="cap">Team photo</p><img src="t.jpg" aria-labelledby="cap">'
+            . '<p id="map">Office map</p><iframe src="https://e.x" aria-labelledby="map"></iframe>'
+        ));
+    }
+
+    public function test_text_hidden_with_hidden_attribute_does_not_name_a_link(): void
+    {
+        $this->assertSame(['link-name'], $this->ruleIds($this->scan('<a href="/x"><span hidden>Home</span></a>')));
+    }
+
+    public function test_image_input_without_alt_is_reported(): void
+    {
+        $this->assertSame(['img-alt'], $this->ruleIds($this->scan('<input type="image" src="go.png"><input type="image" src="ok.png" alt="Search">')));
     }
 }

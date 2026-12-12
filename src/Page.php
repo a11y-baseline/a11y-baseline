@@ -49,17 +49,62 @@ final class Page {
 
 	/**
 	 * Opening tag of an element, with only identifying attributes, for stable fingerprints.
+	 *
+	 * Values WordPress changes without the content changing are left out: the ?ver= asset
+	 * version and generated class names that carry a number (wp-container-…-is-layout-3).
 	 */
 	public static function snippet( \DOMElement $el ): string {
 		$keep  = array( 'id', 'class', 'name', 'type', 'href', 'src', 'for', 'role' );
 		$parts = array( $el->tagName );
 		foreach ( $keep as $attr ) {
-			if ( $el->hasAttribute( $attr ) ) {
-				$value   = mb_substr( $el->getAttribute( $attr ), 0, 120 );
-				$parts[] = $attr . '="' . htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ) . '"';
+			if ( ! $el->hasAttribute( $attr ) ) {
+				continue;
 			}
+			$value = self::stableValue( $attr, $el->getAttribute( $attr ) );
+			if ( 'class' === $attr && '' === $value ) {
+				continue;
+			}
+			$parts[] = $attr . '="' . htmlspecialchars( mb_substr( $value, 0, 120 ), ENT_QUOTES, 'UTF-8' ) . '"';
 		}
 		return '<' . implode( ' ', $parts ) . '>';
+	}
+
+	private static function stableValue( string $attr, string $value ): string {
+		if ( 'class' === $attr ) {
+			$tokens = preg_split( '/\s+/', trim( $value ) );
+			$stable = array_filter(
+				(array) $tokens,
+				static function ( $token ): bool {
+					return '' !== $token && 0 === preg_match( '/\d/', $token );
+				}
+			);
+			return implode( ' ', $stable );
+		}
+		if ( 'href' === $attr || 'src' === $attr ) {
+			return self::withoutVersionQuery( $value );
+		}
+		return $value;
+	}
+
+	private static function withoutVersionQuery( string $url ): string {
+		$fragment = '';
+		$hash     = strpos( $url, '#' );
+		if ( false !== $hash ) {
+			$fragment = substr( $url, $hash );
+			$url      = substr( $url, 0, $hash );
+		}
+		$question = strpos( $url, '?' );
+		if ( false === $question ) {
+			return $url . $fragment;
+		}
+		$params = array_filter(
+			explode( '&', substr( $url, $question + 1 ) ),
+			static function ( string $pair ): bool {
+				return '' !== $pair && 'ver' !== strtolower( (string) strtok( $pair, '=' ) );
+			}
+		);
+		$base   = substr( $url, 0, $question );
+		return ( array() === $params ? $base : $base . '?' . implode( '&', $params ) ) . $fragment;
 	}
 
 	/**
@@ -70,6 +115,21 @@ final class Page {
 		if ( '' !== $label ) {
 			return $label;
 		}
+		$label = $this->labelledByText( $el );
+		if ( '' !== $label ) {
+			return $label;
+		}
+		$text = trim( (string) preg_replace( '/\s+/u', ' ', $this->visibleText( $el ) ) );
+		if ( '' !== $text ) {
+			return $text;
+		}
+		return trim( $el->getAttribute( 'title' ) );
+	}
+
+	/**
+	 * Text of the elements an aria-labelledby attribute points to.
+	 */
+	public function labelledByText( \DOMElement $el ): string {
 		$ids = preg_split( '/\s+/', trim( $el->getAttribute( 'aria-labelledby' ) ) );
 		foreach ( (array) $ids as $id ) {
 			if ( '' === $id ) {
@@ -86,11 +146,15 @@ final class Page {
 				return trim( $ref->textContent );
 			}
 		}
-		$text = trim( (string) preg_replace( '/\s+/u', ' ', $this->visibleText( $el ) ) );
-		if ( '' !== $text ) {
-			return $text;
-		}
-		return trim( $el->getAttribute( 'title' ) );
+		return '';
+	}
+
+	/**
+	 * Hidden from everyone, so it gives no name: hidden attribute or inline display:none.
+	 */
+	public static function isHiddenFromAll( \DOMElement $el ): bool {
+		return $el->hasAttribute( 'hidden' )
+			|| 1 === preg_match( '/(^|;)\s*display\s*:\s*none/i', $el->getAttribute( 'style' ) );
 	}
 
 	private function visibleText( \DOMNode $node ): string {
@@ -99,7 +163,7 @@ final class Page {
 			if ( $child instanceof \DOMText ) {
 				$out .= $child->data;
 			} elseif ( $child instanceof \DOMElement ) {
-				if ( 'true' === $child->getAttribute( 'aria-hidden' ) ) {
+				if ( 'true' === $child->getAttribute( 'aria-hidden' ) || self::isHiddenFromAll( $child ) ) {
 					continue;
 				}
 				if ( 'img' === $child->tagName ) {

@@ -2,7 +2,7 @@
 Contributors: edevsh
 Tags: accessibility, wcag, wp-cli, ci, a11y
 Requires at least: 6.4
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -21,12 +21,12 @@ A11y Baseline adds a `wp a11y scan` command for developers and agencies. It fetc
 Checks in this version:
 
 * `html-lang` – the page has no `lang` attribute.
-* `img-alt` – images without an `alt` attribute.
+* `img-alt` – images and image buttons without an `alt` attribute.
 * `link-name` – links without an accessible name.
 * `button-name` – buttons without an accessible name.
 * `form-label` – form fields without a label.
-* `heading-order` – heading levels that skip (h2 to h4).
-* `duplicate-id` – repeated `id` values.
+* `heading-order` – heading levels that skip (h2 to h4). This is a best practice, not a WCAG requirement; turn it off with `--skip=heading-order`.
+* `duplicate-id` – repeated `id` values that a label or ARIA attribute refers to.
 * `frame-title` – iframes without a title.
 
 Automated checks find only part of all accessibility problems. Use them together with manual testing.
@@ -54,3 +54,8 @@ Yes, add `--insecure`.
 
 = 0.1.0 =
 * First version: eight checks, baseline file, table, JSON and count output.
+* `--page` selects single pages (`--url` is a WP-CLI global parameter).
+* `--skip=<rules>` turns off rules, for example `heading-order`.
+* Exit code 2 when the scan fails or no page could be scanned.
+* `duplicate-id` reports only ids that labels or ARIA attributes refer to.
+* Baselines ignore `?ver=` asset versions and numbered generated class names.

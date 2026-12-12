@@ -60,4 +60,12 @@ final class RunnerTest extends TestCase
         $f->pages['http://site.test/'] = new FetchResult(200, 'text/html', '<html lang="en"></html>');
         $this->assertSame(1, (new Runner($f))->run(['http://site.test/', 'http://site.test/'])->scanned);
     }
+
+    public function test_transport_error_message_is_reported_instead_of_http_0(): void
+    {
+        $f = new FakeFetcher();
+        $f->pages['http://site.test/'] = new FetchResult(0, '', '', 'cURL error 7: Failed to connect');
+        $result = (new Runner($f))->run(['http://site.test/']);
+        $this->assertSame(['http://site.test/' => 'cURL error 7: Failed to connect'], $result->errors);
+    }
 }

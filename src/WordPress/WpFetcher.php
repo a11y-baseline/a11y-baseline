@@ -30,7 +30,7 @@ final class WpFetcher implements Fetcher {
 			)
 		);
 		if ( is_wp_error( $response ) ) {
-			return new FetchResult( 0, '', '' );
+			return new FetchResult( 0, '', '', (string) $response->get_error_message() );
 		}
 		return new FetchResult(
 			(int) wp_remote_retrieve_response_code( $response ),

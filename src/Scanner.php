@@ -22,10 +22,12 @@ final class Scanner {
 	}
 
 	/**
+	 * @param string[] $skip Rule ids to leave out.
 	 * @return Rules\Rule[]
+	 * @throws \InvalidArgumentException When a rule id in $skip does not exist.
 	 */
-	public static function defaultRules(): array {
-		return array(
+	public static function defaultRules( array $skip = array() ): array {
+		$rules   = array(
 			new Rules\HtmlLang(),
 			new Rules\ImgAlt(),
 			new Rules\LinkName(),
@@ -34,6 +36,25 @@ final class Scanner {
 			new Rules\HeadingOrder(),
 			new Rules\DuplicateId(),
 			new Rules\FrameTitle(),
+		);
+		$ids     = array_map(
+			static function ( Rules\Rule $rule ): string {
+				return $rule->id();
+			},
+			$rules
+		);
+		$unknown = array_diff( $skip, $ids );
+		if ( array() !== $unknown ) {
+			// Shown by WP_CLI::error() on the command line, never in HTML.
+			throw new \InvalidArgumentException( sprintf( 'Unknown rule: %s. Known rules: %s.', implode( ', ', $unknown ), implode( ', ', $ids ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+		}
+		return array_values(
+			array_filter(
+				$rules,
+				static function ( Rules\Rule $rule ) use ( $skip ): bool {
+					return ! in_array( $rule->id(), $skip, true );
+				}
+			)
 		);
 	}
 
