@@ -94,9 +94,20 @@ final class ScannerTest extends TestCase
         $this->assertStringContainsString('h4', $issues[0]->snippet);
     }
 
-    public function test_duplicate_id_is_reported_once_per_extra_occurrence(): void
+    public function test_duplicate_id_referenced_by_a_label_or_aria_is_reported(): void
     {
-        $this->assertSame(['duplicate-id', 'duplicate-id'], $this->ruleIds($this->scan('<p id="a">1</p><p id="a">2</p><p id="a">3</p>')));
+        // axe-core duplicate-id-aria, WCAG 4.1.2: a reference to a non-unique id is ambiguous.
+        $issues = $this->scan(
+            '<label for="e">Email</label><input id="e" type="email"><span id="e">x</span>'
+            . '<button aria-describedby="h">Go</button><p id="h">1</p><p id="h">2</p><p id="h">3</p>'
+        );
+        $this->assertSame(['duplicate-id', 'duplicate-id', 'duplicate-id'], $this->ruleIds($issues));
+    }
+
+    public function test_unreferenced_duplicate_id_is_not_reported(): void
+    {
+        // WCAG 2.2 removed 4.1.1 Parsing; axe-core deprecated the plain duplicate-id rule.
+        $this->assertSame([], $this->scan('<p id="a">1</p><p id="a">2</p>'));
     }
 
     public function test_iframe_without_title_is_reported(): void
