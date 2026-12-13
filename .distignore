@@ -14,3 +14,5 @@
 /node_modules
 /README.md
 /tests/e2e
+/bin
+/dist
