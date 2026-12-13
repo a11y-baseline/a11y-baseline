@@ -13,6 +13,33 @@ wp a11y scan --baseline=a11y-baseline.json --report=json:issues.json   # also wr
 
 Exit status: `0` no new issues, `1` new issues, `2` error or no page could be scanned.
 
+## Install
+
+The plugin is under review on wordpress.org. Until it is listed there, install it from GitHub. It needs WordPress 6.4+, PHP 7.4+ and [WP-CLI](https://wp-cli.org/).
+
+```bash
+cd wp-content/plugins
+git clone https://github.com/a11y-baseline/a11y-baseline.git
+wp plugin activate a11y-baseline
+wp a11y scan
+```
+
+## Use it in CI
+
+1. Record the issues your site has today, once, and commit the file:
+   ```bash
+   wp a11y scan --baseline=a11y-baseline.json --update-baseline
+   git add a11y-baseline.json && git commit -m "Accessibility baseline"
+   ```
+2. In any CI job that has a running WordPress site with WP-CLI, add a step:
+   ```bash
+   wp a11y scan --baseline=a11y-baseline.json
+   ```
+   The step fails (exit `1`) only when an issue is not in the baseline. Add `--report=json:issues.json` to keep the results as a build artifact.
+3. When you fix old issues, run step 1 again so the baseline shrinks.
+
+On GitHub, the [A11y Baseline for WordPress](https://github.com/marketplace/actions/a11y-baseline-for-wordpress) Action does all of this for a theme or plugin repository: it starts a throwaway WordPress site, scans it and annotates the pull request. It needs an A11y Baseline Pro license; see [a11y-baseline.edevsh.com](https://a11y-baseline.edevsh.com).
+
 ## Custom output formats
 
 Other plugins can add `--format` values. Implement `A11yBaseline\Format\Formatter` and register it:
