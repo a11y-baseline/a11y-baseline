@@ -48,3 +48,25 @@ jobs:
           extensions: dom, libxml, mbstring, pdo_sqlite
           coverage: none
       - run: tests/e2e/run.sh
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/package/run.sh
+
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the submission zip and unpack it
+        run: |
+          zip="$(bin/build-zip.sh "$RUNNER_TEMP/dist")"
+          mkdir -p build && unzip -q "$zip" -d build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a11y-baseline-zip
+          path: ${{ runner.temp }}/dist/*.zip
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: build/a11y-baseline
