@@ -8,6 +8,7 @@ wp a11y scan --page=https://example.test/contact/               # one page (not 
 wp a11y scan --baseline=a11y-baseline.json --update-baseline    # record current issues
 wp a11y scan --baseline=a11y-baseline.json                      # exit 1 only on new issues
 wp a11y scan --format=json
+wp a11y scan --baseline=a11y-baseline.json --report=json:issues.json   # also write files from the same scan
 ```
 
 Exit status: `0` no new issues, `1` new issues, `2` error or no page could be scanned.
@@ -36,6 +37,7 @@ Written test-first. Core logic (`Scanner`, rules, `Baseline`, `Runner`, `Report`
 ```bash
 composer install
 composer test
+tests/e2e/run.sh   # real WordPress on SQLite + PHP built-in server (needs network)
 
 # Local WordPress (needs Docker and Node)
 npx @wordpress/env start

@@ -37,3 +37,14 @@ jobs:
           tools: cs2pr
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/phpcs -q --report=checkstyle | cs2pr
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, libxml, mbstring, pdo_sqlite
+          coverage: none
+      - run: tests/e2e/run.sh

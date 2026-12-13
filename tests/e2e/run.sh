@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# End-to-end test against a real WordPress (SQLite, PHP built-in server). Used by CI.
+# Usage: tests/e2e/run.sh  (needs php with pdo_sqlite, curl, unzip)
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+WORK="${E2E_DIR:-$(mktemp -d)}"
+SITE="$WORK/site"
+URL="http://127.0.0.1:8089"
+WP_CLI_VERSION="2.12.0"
+
+mkdir -p "$SITE"
+curl -sSfLo "$WORK/wp-cli.phar" "https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}/wp-cli-${WP_CLI_VERSION}.phar"
+wp() { php "$WORK/wp-cli.phar" --path="$SITE" "$@"; }
+
+wp core download --quiet
+curl -sSfLo "$WORK/sqlite.zip" https://downloads.wordpress.org/plugin/sqlite-database-integration.latest-stable.zip
+unzip -q "$WORK/sqlite.zip" -d "$SITE/wp-content/plugins"
+SQLITE_DIR="$SITE/wp-content/plugins/sqlite-database-integration"
+sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$SQLITE_DIR#" -e "s#{SQLITE_PLUGIN}#sqlite-database-integration/load.php#" \
+	"$SQLITE_DIR/db.copy" > "$SITE/wp-content/db.php"
+
+wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
+wp core install --url="$URL" --title=E2E --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
+ln -s "$REPO" "$SITE/wp-content/plugins/a11y-baseline"
+mkdir -p "$SITE/wp-content/mu-plugins"
+cp "$REPO/tests/e2e/fixture-formatter.php" "$SITE/wp-content/mu-plugins/"
+wp plugin activate a11y-baseline --quiet
+
+PAGE_ID="$(wp post create --post_type=page --post_status=publish --post_title=E2E --post_content='<img src="/missing-alt.png">' --porcelain)"
+PAGE="$URL/?page_id=$PAGE_ID"
+
+php -S 127.0.0.1:8089 -t "$SITE" > "$WORK/server.log" 2>&1 &
+SERVER=$!
+trap 'kill $SERVER 2>/dev/null || true' EXIT
+for _ in $(seq 1 50); do curl -sf -o /dev/null "$URL/" && break; sleep 0.2; done
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+cd "$WORK"
+
+# 1. An image without alt is a new issue: exit 1.
+set +e; out="$(wp a11y scan --page="$PAGE" --format=count)"; code=$?; set -e
+[ "$code" = 1 ] || fail "count scan exit $code, expected 1"
+[ "$out" -ge 1 ] || fail "count scan found '$out' issues"
+echo "ok 1 - new issue found, exit 1"
+
+# 2. A formatter registered by another plugin, plus --report files from the same scan.
+set +e; out="$(wp a11y scan --page="$PAGE" --format=e2e --report=json:issues.json,e2e:e2e.txt)"; code=$?; set -e
+[ "$code" = 1 ] || fail "e2e scan exit $code"
+echo "$out" | grep -q '^E2E new=[1-9][0-9]* known=0 pages=1$' || fail "e2e stdout: $out"
+grep -q '"rule":"img-alt"' issues.json || fail "issues.json: $(cat issues.json)"
+grep -q '^E2E new=' e2e.txt || fail "e2e.txt: $(cat e2e.txt)"
+echo "ok 2 - filter formatter and --report files"
+
+# 3. Baseline: record, then nothing is new.
+wp a11y scan --page="$PAGE" --baseline=baseline.json --update-baseline --quiet
+out="$(wp a11y scan --page="$PAGE" --baseline=baseline.json --format=e2e)" || fail "baseline scan failed"
+echo "$out" | grep -q '^E2E new=0 known=[1-9]' || fail "baseline e2e: $out"
+echo "ok 3 - baseline hides known issues, exit 0"
+
+# 4. Unknown formats are rejected with exit 2.
+set +e; wp a11y scan --page="$PAGE" --format=nope 2> err.txt; code=$?; set -e
+[ "$code" = 2 ] || fail "unknown format exit $code"
+grep -q 'Available formats: table, json, count, e2e' err.txt || fail "unknown format message: $(cat err.txt)"
+echo "ok 4 - unknown format, exit 2"

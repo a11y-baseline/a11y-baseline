@@ -9,6 +9,7 @@ namespace A11yBaseline\Cli;
 
 use A11yBaseline\Baseline;
 use A11yBaseline\Format\FormatterRegistry;
+use A11yBaseline\Format\ReportTargets;
 use A11yBaseline\Format\ScanReport;
 use A11yBaseline\Report;
 use A11yBaseline\Runner;
@@ -55,6 +56,9 @@ final class ScanCommand {
 	 * default: table
 	 * ---
 	 *
+	 * [--report=<targets>]
+	 * : Also write reports to files from the same scan, as comma-separated <format>:<file> pairs, e.g. json:issues.json. Any format except table and count.
+	 *
 	 * [--insecure]
 	 * : Skip TLS certificate checks (for local sites with self-signed certificates).
 	 *
@@ -87,6 +91,12 @@ final class ScanCommand {
 		$formats = $this->formatters();
 		if ( ! $formats->has( $format ) ) {
 			WP_CLI::error( sprintf( 'Unknown format "%s". Available formats: %s.', $format, implode( ', ', $formats->ids() ) ), Report::EXIT_ERROR );
+		}
+
+		try {
+			$targets = ReportTargets::parse( (string) Utils\get_flag_value( $assoc_args, 'report', '' ), $formats );
+		} catch ( \InvalidArgumentException $e ) {
+			WP_CLI::error( $e->getMessage(), Report::EXIT_ERROR );
 		}
 
 		if ( $update && '' === $baseline_file ) {
@@ -128,9 +138,14 @@ final class ScanCommand {
 
 		$new = '' === $baseline_file ? $result->issues : $this->loadBaseline( $baseline_file )->newIssues( $result->issues );
 
+		$report = ScanReport::fromRun( $result, $new );
+		foreach ( $targets as $target_format => $file ) {
+			$this->writeFile( $file, $this->render( $formats, $target_format, $report ) );
+		}
+
 		$formatter = $formats->get( $format );
 		if ( null !== $formatter ) {
-			WP_CLI::line( rtrim( $formatter->format( ScanReport::fromRun( $result, $new ) ), "\n" ) );
+			WP_CLI::line( rtrim( $formatter->format( $report ), "\n" ) );
 		} else {
 			$this->output( $new, $format );
 		}
@@ -198,6 +213,24 @@ final class ScanCommand {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Local file chosen by the CLI user.
 		if ( false === file_put_contents( $file, $json ) ) {
 			WP_CLI::error( sprintf( 'Cannot write baseline file %s.', $file ), Report::EXIT_ERROR );
+		}
+	}
+
+	/**
+	 * Report text for a --report target: json (as printed by --format=json) or a registered formatter.
+	 */
+	private function render( FormatterRegistry $formats, string $format, ScanReport $report ): string {
+		$formatter = $formats->get( $format );
+		if ( null !== $formatter ) {
+			return $formatter->format( $report );
+		}
+		return (string) wp_json_encode( Report::rows( $report->newIssues ) ) . "\n";
+	}
+
+	private function writeFile( string $file, string $contents ): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Local file chosen by the CLI user.
+		if ( false === file_put_contents( $file, $contents ) ) {
+			WP_CLI::error( sprintf( 'Cannot write report file %s.', $file ), Report::EXIT_ERROR );
 		}
 	}
 
