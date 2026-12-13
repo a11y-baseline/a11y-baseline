@@ -4,7 +4,7 @@ Tags: accessibility, wcag, wp-cli, ci, a11y
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,7 +52,7 @@ Yes, add `--insecure`.
 
 == Changelog ==
 
-= Unreleased =
+= 0.2.0 =
 * Other plugins can add output formats with the `a11y_baseline_formatters` filter (see README).
 * An unknown `--format` now lists the available formats.
 * `--report=<format>:<file>` writes extra report files from the same scan, e.g. `json:issues.json`.

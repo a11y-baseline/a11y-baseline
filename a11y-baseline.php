@@ -1,9 +1,9 @@
 <?php
 /**
  * Plugin Name:       A11y Baseline
- * Plugin URI:        https://github.com/edevsh/a11y-baseline
+ * Plugin URI:        https://github.com/a11y-baseline/a11y-baseline
  * Description:       Accessibility checks for WP-CLI and CI. Record existing issues in a baseline and fail only on new ones.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            edevsh
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'A11Y_BASELINE_VERSION', '0.1.0' );
+define( 'A11Y_BASELINE_VERSION', '0.2.0' );
 
 spl_autoload_register(
 	static function ( $class_name ) {
