@@ -69,7 +69,7 @@ echo "ok 4 - unknown format, exit 2"
 # Pages are checked with here-strings: `grep -q` stops reading early, which pipefail would count as a failure.
 JAR="$WORK/cookies.txt"
 web() { curl -sS -L -b "$JAR" -c "$JAR" "$@"; }
-nonce_for() { tr '\n' ' ' | grep -o "value=\"$1\"> *<input type=\"hidden\" id=\"_wpnonce\" name=\"_wpnonce\" value=\"[0-9a-f]*\"" | sed 's/.*value="\([0-9a-f]*\)"$/\1/'; }
+nonce_for() { tr -s '[:space:]' ' ' | grep -o "value=\"$1\"> <input type=\"hidden\" id=\"_wpnonce\" name=\"_wpnonce\" value=\"[0-9a-f]*\"" | sed 's/.*value="\([0-9a-f]*\)"$/\1/' || true; }
 ADMIN="$URL/wp-admin/tools.php?page=a11y-baseline"
 
 # Log in as admin with auth cookies made by WordPress itself (no login form, so no cookie-check round trip).
@@ -93,6 +93,7 @@ grep -q 'missing-alt.png' <<< "$page" || fail "img-alt issue not listed"
 echo "ok 6 - admin scan lists new issues"
 
 accept_nonce="$(echo "$page" | nonce_for a11y_baseline_accept)"
+[ -n "$accept_nonce" ] || fail "no accept nonce"
 page="$(web --data-urlencode action=a11y_baseline_accept --data-urlencode _wpnonce="$accept_nonce" "$URL/wp-admin/admin-post.php")"
 grep -q 'Baseline saved.' <<< "$page" || fail "accept notice"
 scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
