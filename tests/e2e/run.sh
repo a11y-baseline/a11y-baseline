@@ -66,6 +66,7 @@ grep -q 'Available formats: table, json, count, e2e' err.txt || fail "unknown fo
 echo "ok 4 - unknown format, exit 2"
 
 # 5. Admin screen: log in, run a scan, save the baseline, rescan, download the baseline.
+# Pages are checked with here-strings: `grep -q` stops reading early, which pipefail would count as a failure.
 JAR="$WORK/cookies.txt"
 web() { curl -sS -L -b "$JAR" -c "$JAR" "$@"; }
 nonce_for() { tr '\n' ' ' | grep -o "value=\"$1\"> *<input type=\"hidden\" id=\"_wpnonce\" name=\"_wpnonce\" value=\"[0-9a-f]*\"" | sed 's/.*value="\([0-9a-f]*\)"$/\1/'; }
@@ -78,25 +79,26 @@ printf( "127.0.0.1\tFALSE\t/\tFALSE\t%d\t%s\t%s\n", $exp, AUTH_COOKIE, wp_genera
 printf( "127.0.0.1\tFALSE\t/\tFALSE\t%d\t%s\t%s\n", $exp, LOGGED_IN_COOKIE, wp_generate_auth_cookie( 1, $exp, "logged_in" ) );
 ' > "$JAR"
 page="$(web "$ADMIN")"
-echo "$page" | grep -q '<h1>Accessibility Scan</h1>' || fail "admin page: $(curl -sS -o /dev/null -D - -b "$JAR" "$ADMIN" | head -5) siteurl=$(wp option get siteurl)"
-web "$URL/wp-admin/plugins.php" | grep -q 'tools.php?page=a11y-baseline' || fail "no Scan link on the plugins screen"
+grep -q '<h1>Accessibility Scan</h1>' <<< "$page" || fail "admin page: $(curl -sS -o /dev/null -D - -b "$JAR" "$ADMIN" | head -5) siteurl=$(wp option get siteurl)"
+plugins="$(web "$URL/wp-admin/plugins.php")"
+grep -q 'tools.php?page=a11y-baseline' <<< "$plugins" || fail "no Scan link on the plugins screen"
 scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
 [ -n "$scan_nonce" ] || fail "no scan nonce"
 echo "ok 5 - admin page and plugins screen link"
 
 page="$(web --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"
-echo "$page" | grep -q 'Scan finished.' || fail "scan notice: $(echo "$page" | grep -o 'notice[^<]*<p>[^<]*' | head -3)"
-echo "$page" | grep -Eq '[1-9][0-9]* new issue\(s\), 0 known, [1-9] page\(s\) scanned' || fail "scan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
-echo "$page" | grep -q 'missing-alt.png' || fail "img-alt issue not listed"
+grep -q 'Scan finished.' <<< "$page" || fail "scan notice: $(echo "$page" | grep -o 'notice[^<]*<p>[^<]*' | head -3)"
+grep -Eq '[1-9][0-9]* new issue\(s\), 0 known, [1-9] page\(s\) scanned' <<< "$page" || fail "scan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
+grep -q 'missing-alt.png' <<< "$page" || fail "img-alt issue not listed"
 echo "ok 6 - admin scan lists new issues"
 
 accept_nonce="$(echo "$page" | nonce_for a11y_baseline_accept)"
 page="$(web --data-urlencode action=a11y_baseline_accept --data-urlencode _wpnonce="$accept_nonce" "$URL/wp-admin/admin-post.php")"
-echo "$page" | grep -q 'Baseline saved.' || fail "accept notice"
+grep -q 'Baseline saved.' <<< "$page" || fail "accept notice"
 scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
 page="$(web --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"
-echo "$page" | grep -Eq '0 new issue\(s\), [1-9][0-9]* known' || fail "rescan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
-echo "$page" | grep -q 'No new issues since the baseline.' || fail "rescan message"
+grep -Eq '0 new issue\(s\), [1-9][0-9]* known' <<< "$page" || fail "rescan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
+grep -q 'No new issues since the baseline.' <<< "$page" || fail "rescan message"
 echo "ok 7 - saved baseline hides known issues in the admin"
 
 download="$(echo "$page" | grep -o 'href="[^"]*action=a11y_baseline_download[^"]*"' | sed -e 's/^href="//' -e 's/"$//' -e 's/&#038;/\&/g' -e 's/&amp;/\&/g')"
