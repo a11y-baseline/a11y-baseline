@@ -108,7 +108,10 @@ echo "ok 7 - saved baseline hides known issues in the admin"
 download="$(echo "$page" | grep -o 'href="[^"]*action=a11y_baseline_download[^"]*"' | sed -e 's/^href="//' -e 's/"$//' -e 's/&#038;/\&/g' -e 's/&amp;/\&/g')"
 web -o admin-baseline.json "$download"
 php -r 'exit(json_decode(file_get_contents("admin-baseline.json"), true)["version"] === 1 ? 0 : 1);' || fail "download: $(head -c 200 admin-baseline.json)"
-out="$(wp a11y scan --page="$PAGE" --baseline=admin-baseline.json --format=e2e)" || fail "CLI with the downloaded baseline failed: $out"
+out="$(wp a11y scan --page="$PAGE" --baseline=admin-baseline.json --format=e2e)" || fail "CLI with the downloaded baseline failed: $out
+downloaded: $(cat admin-baseline.json)
+CLI baseline: $(wp a11y scan --page="$PAGE" --baseline=cli-baseline.json --update-baseline --quiet; cat cli-baseline.json)
+CLI issues: $(wp a11y scan --page="$PAGE" --format=json || true)"
 echo "$out" | grep -q '^E2E new=0 known=[1-9]' || fail "CLI with downloaded baseline: $out"
 echo "ok 8 - downloaded baseline works with wp a11y scan"
 
