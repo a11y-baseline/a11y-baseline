@@ -22,6 +22,8 @@ sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$SQLITE_DIR#" -e "s#{SQLITE_PLUGIN
 
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
 wp core install --url="$URL" --title=E2E --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
+# wp_install() guesses siteurl from the CLI paths (".../site"); admin URLs need the real one.
+wp option update siteurl "$URL" --quiet
 ln -s "$REPO" "$SITE/wp-content/plugins/a11y-baseline"
 mkdir -p "$SITE/wp-content/mu-plugins"
 cp "$REPO/tests/e2e/fixture-formatter.php" "$SITE/wp-content/mu-plugins/"
@@ -87,7 +89,7 @@ scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
 echo "ok 5 - admin page and plugins screen link"
 
 page="$(web -D "$WORK/scan-headers.txt" --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"
-grep -q 'Scan finished.' <<< "$page" || cat "$WORK/scan-headers.txt" "$WORK/server.log" >&2
+grep -q 'Scan finished.' <<< "$page" || cat "$WORK/scan-headers.txt" >&2
 grep -q 'Scan finished.' <<< "$page" || fail "scan notice: $(sed -e 's/<[^>]*>/ /g' <<< "$page" | tr -s '[:space:]' ' ' | head -c 1500)"
 grep -Eq '[1-9][0-9]* new issue\(s\), 0 known, [1-9] page\(s\) scanned' <<< "$page" || fail "scan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
 grep -q 'missing-alt.png' <<< "$page" || fail "img-alt issue not listed"
