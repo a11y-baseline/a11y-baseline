@@ -30,7 +30,8 @@ wp plugin activate a11y-baseline --quiet
 PAGE_ID="$(wp post create --post_type=page --post_status=publish --post_title=E2E --post_content='<img src="/missing-alt.png">' --porcelain)"
 PAGE="$URL/?page_id=$PAGE_ID"
 
-php -S 127.0.0.1:8089 -t "$SITE" > "$WORK/server.log" 2>&1 &
+# Several workers: the admin scan loads the site's own pages while it handles a request.
+PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8089 -t "$SITE" > "$WORK/server.log" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do curl -sf -o /dev/null "$URL/" && break; sleep 0.2; done
@@ -63,3 +64,47 @@ set +e; wp a11y scan --page="$PAGE" --format=nope 2> err.txt; code=$?; set -e
 [ "$code" = 2 ] || fail "unknown format exit $code"
 grep -q 'Available formats: table, json, count, e2e' err.txt || fail "unknown format message: $(cat err.txt)"
 echo "ok 4 - unknown format, exit 2"
+
+# 5. Admin screen: log in, run a scan, save the baseline, rescan, download the baseline.
+JAR="$WORK/cookies.txt"
+web() { curl -sS -L -b "$JAR" -c "$JAR" "$@"; }
+nonce_for() { tr '\n' ' ' | grep -o "value=\"$1\"> *<input type=\"hidden\" id=\"_wpnonce\" name=\"_wpnonce\" value=\"[0-9a-f]*\"" | sed 's/.*value="\([0-9a-f]*\)"$/\1/'; }
+ADMIN="$URL/wp-admin/tools.php?page=a11y-baseline"
+
+web -o /dev/null -b "wordpress_test_cookie=WP%20Cookie%20check" \
+	--data-urlencode log=admin --data-urlencode pwd=admin --data-urlencode testcookie=1 "$URL/wp-login.php"
+page="$(web "$ADMIN")"
+echo "$page" | grep -q '<h1>Accessibility Scan</h1>' || fail "admin page: $(echo "$page" | head -c 500)"
+web "$URL/wp-admin/plugins.php" | grep -q 'tools.php?page=a11y-baseline' || fail "no Scan link on the plugins screen"
+scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
+[ -n "$scan_nonce" ] || fail "no scan nonce"
+echo "ok 5 - admin page and plugins screen link"
+
+page="$(web --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"
+echo "$page" | grep -q 'Scan finished.' || fail "scan notice: $(echo "$page" | grep -o 'notice[^<]*<p>[^<]*' | head -3)"
+echo "$page" | grep -Eq '[1-9][0-9]* new issue\(s\), 0 known, [1-9] page\(s\) scanned' || fail "scan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
+echo "$page" | grep -q 'missing-alt.png' || fail "img-alt issue not listed"
+echo "ok 6 - admin scan lists new issues"
+
+accept_nonce="$(echo "$page" | nonce_for a11y_baseline_accept)"
+page="$(web --data-urlencode action=a11y_baseline_accept --data-urlencode _wpnonce="$accept_nonce" "$URL/wp-admin/admin-post.php")"
+echo "$page" | grep -q 'Baseline saved.' || fail "accept notice"
+scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
+page="$(web --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"
+echo "$page" | grep -Eq '0 new issue\(s\), [1-9][0-9]* known' || fail "rescan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
+echo "$page" | grep -q 'No new issues since the baseline.' || fail "rescan message"
+echo "ok 7 - saved baseline hides known issues in the admin"
+
+download="$(echo "$page" | grep -o 'href="[^"]*action=a11y_baseline_download[^"]*"' | sed -e 's/^href="//' -e 's/"$//' -e 's/&#038;/\&/g' -e 's/&amp;/\&/g')"
+web -o admin-baseline.json "$download"
+php -r 'exit(json_decode(file_get_contents("admin-baseline.json"), true)["version"] === 1 ? 0 : 1);' || fail "download: $(head -c 200 admin-baseline.json)"
+out="$(wp a11y scan --page="$PAGE" --baseline=admin-baseline.json --format=e2e)" || fail "CLI with the downloaded baseline failed: $out"
+echo "$out" | grep -q '^E2E new=0 known=[1-9]' || fail "CLI with downloaded baseline: $out"
+echo "ok 8 - downloaded baseline works with wp a11y scan"
+
+code="$(curl -s -o /dev/null -w '%{http_code}' --data-urlencode action=a11y_baseline_reset "$URL/wp-admin/admin-post.php")"
+[ "$code" != 200 ] || [ -n "$(wp option get a11y_baseline_baseline 2>/dev/null)" ] || fail "reset without login or nonce worked"
+code="$(web -o /dev/null -w '%{http_code}' --data-urlencode action=a11y_baseline_reset --data-urlencode _wpnonce=bad "$URL/wp-admin/admin-post.php")"
+[ "$code" = 403 ] || fail "reset with a bad nonce gave HTTP $code"
+wp option get a11y_baseline_baseline > /dev/null || fail "baseline gone after rejected resets"
+echo "ok 9 - baseline actions need a logged-in admin and a nonce"
