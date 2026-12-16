@@ -87,6 +87,9 @@ plugins="$(web "$URL/wp-admin/plugins.php")"
 grep -q 'tools.php?page=a11y-baseline' <<< "$plugins" || fail "no Scan link on the plugins screen"
 scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
 [ -n "$scan_nonce" ] || fail "no scan nonce"
+grep -q 'id="a11y-baseline-admin-js-after"' <<< "$page" || fail "no confirmation script on the admin page"
+grep -q 'This cannot be undone.' <<< "$page" || fail "no confirmation message on the admin page"
+if grep -q 'id="a11y-baseline-admin-js-after"' <<< "$plugins"; then fail "confirmation script loaded outside the plugin page"; fi
 echo "ok 5 - admin page and plugins screen link"
 
 page="$(web -D "$WORK/scan-headers.txt" --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"

@@ -34,8 +34,12 @@ final class ScanPage {
 	/** Most pages one admin request scans; larger sites use `wp a11y scan`. */
 	const MAX_LIMIT = 50;
 
+	/** @var string Hook suffix of the admin page, set when the menu is added. */
+	private $hook = '';
+
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'addMenu' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_action( 'admin_post_a11y_baseline_scan', array( $this, 'handleScan' ) );
 		add_action( 'admin_post_a11y_baseline_accept', array( $this, 'handleAccept' ) );
 		add_action( 'admin_post_a11y_baseline_reset', array( $this, 'handleReset' ) );
@@ -44,12 +48,34 @@ final class ScanPage {
 	}
 
 	public function addMenu(): void {
-		add_management_page(
+		$hook       = add_management_page(
 			__( 'Accessibility Scan', 'a11y-baseline' ),
 			__( 'Accessibility Scan', 'a11y-baseline' ),
 			self::CAPABILITY,
 			self::SLUG,
 			array( $this, 'render' )
+		);
+		$this->hook = is_string( $hook ) ? $hook : '';
+	}
+
+	/**
+	 * Asks for confirmation before the baseline and results are deleted. Only on this plugin's page.
+	 *
+	 * @param string $hook_suffix Current admin page.
+	 */
+	public function enqueue( $hook_suffix ): void {
+		if ( '' === $this->hook || $hook_suffix !== $this->hook ) {
+			return;
+		}
+		$handle = 'a11y-baseline-admin';
+		wp_register_script( $handle, false, array(), A11Y_BASELINE_VERSION, true );
+		wp_enqueue_script( $handle );
+		wp_add_inline_script(
+			$handle,
+			sprintf(
+				'document.addEventListener("submit",function(e){if(e.target.classList.contains("a11y-baseline-reset")&&!window.confirm(%s)){e.preventDefault();}});',
+				wp_json_encode( __( 'Delete the saved baseline and the last scan results? This cannot be undone.', 'a11y-baseline' ) )
+			)
 		);
 	}
 
@@ -324,7 +350,7 @@ final class ScanPage {
 		<p>
 			<a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=a11y_baseline_download' ), 'a11y_baseline_download' ) ); ?>"><?php esc_html_e( 'Download baseline JSON', 'a11y-baseline' ); ?></a>
 		</p>
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<form class="a11y-baseline-reset" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="a11y_baseline_reset">
 			<?php wp_nonce_field( 'a11y_baseline_reset' ); ?>
 			<?php submit_button( __( 'Delete baseline and results', 'a11y-baseline' ), 'delete', 'submit', false ); ?>
