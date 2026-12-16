@@ -21,7 +21,7 @@ echo "ok 1 - zip under 10 MB ($size bytes)"
 
 files="$(unzip -Z1 "$ZIP")"
 echo "$files" | grep -v '^a11y-baseline/' && fail "files outside the a11y-baseline/ folder"
-for f in a11y-baseline.php readme.txt src/Cli/ScanCommand.php; do
+for f in a11y-baseline.php uninstall.php readme.txt src/Cli/ScanCommand.php src/Admin/ScanPage.php; do
 	echo "$files" | grep -qx "a11y-baseline/$f" || fail "missing $f"
 done
 echo "ok 2 - one top folder with the plugin files"

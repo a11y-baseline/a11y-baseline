@@ -1,22 +1,26 @@
 === A11y Baseline ===
 Contributors: edevsh
-Tags: accessibility, wcag, wp-cli, ci, a11y
+Tags: accessibility, wcag, a11y, wp-cli, ci
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Accessibility checks for WP-CLI and CI. Record existing issues in a baseline, then fail builds only when new issues appear.
+Scan your pages for accessibility problems from wp-admin, WP-CLI or CI. Save known issues as a baseline and see only new ones.
 
 == Description ==
 
-A11y Baseline adds a `wp a11y scan` command for developers and agencies. It fetches your pages, checks the HTML for common accessibility problems and compares the result with a baseline file you commit to your repository. Old issues do not block you; new ones do.
+A11y Baseline checks the HTML of your pages for common accessibility problems and remembers the issues you already know about, so each new scan shows only what has changed.
+
+**In wp-admin:** go to Tools > Accessibility Scan and press Run scan. The plugin scans your home page and your most recently changed pages and posts and lists each problem with the page, the element and what is wrong. Press "Save these issues as the baseline" and the next scans show only new problems, for example after you install a theme update or a new plugin, or an editor adds content.
+
+**In WP-CLI and CI:** the `wp a11y scan` command does the same from the command line and exits with code 1 when new issues appear, so it can block a deployment. You can download the baseline from the admin screen and commit it to your repository.
 
 * No browser, no external service, no tracking. Pages are fetched by your own site and checked locally.
-* No admin screens or overlays.
-* Exit code 1 when new issues are found, so it works in any CI system.
+* Nothing is added to your front end: no overlays, widgets or scripts.
+* Only administrators can run scans and see results.
 
 Checks in this version:
 
@@ -34,9 +38,18 @@ Automated checks find only part of all accessibility problems. Use them together
 == Installation ==
 
 1. Install and activate the plugin.
-2. Run `wp a11y scan` in the site directory.
+2. Go to Tools > Accessibility Scan and press Run scan.
+3. Optional: run `wp a11y scan` in the site directory, or in CI.
 
 == Frequently Asked Questions ==
+
+= The admin scan says pages could not be scanned =
+
+The scan loads your pages through your own server. Some hosts block a site from loading itself; ask your host to allow it, or run `wp a11y scan` with WP-CLI instead.
+
+= How do I use the same baseline in CI? =
+
+Save a baseline on Tools > Accessibility Scan, press "Download baseline JSON", commit the file as `a11y-baseline.json` and run `wp a11y scan --baseline=a11y-baseline.json` in CI.
 
 = How do I use it in CI? =
 
@@ -50,7 +63,15 @@ Use `--page=<url>` with one URL or a comma-separated list. (`--url` is a WP-CLI 
 
 Yes, add `--insecure`.
 
+== Screenshots ==
+
+1. Tools > Accessibility Scan with the new issues of the last scan.
+
 == Changelog ==
+
+= 0.3.0 =
+* New admin screen, Tools > Accessibility Scan: run a scan, see new issues, save them as a baseline and download the baseline for CI.
+* Uninstalling the plugin removes its saved options.
 
 = 0.2.0 =
 * Other plugins can add output formats with the `a11y_baseline_formatters` filter (see README).
