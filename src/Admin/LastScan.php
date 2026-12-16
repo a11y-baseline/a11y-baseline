@@ -104,7 +104,6 @@ final class LastScan {
 	 * The baseline to save when this scan is accepted: every issue of this scan, plus the saved issues
 	 * of pages this scan did not check (fewer pages, or a page that could not be loaded).
 	 * A saved issue of a page this scan checked is dropped: it was fixed.
-	 * A saved issue whose page is not known (saved by 0.3.0) is kept.
 	 *
 	 * @param array<string,string> $saved_paths Fingerprint => page path of the saved issues.
 	 * @return array{0:Baseline,1:array<string,string>} The baseline and the page path of each of its issues.
@@ -119,14 +118,13 @@ final class LastScan {
 				if ( isset( $counts[ $fp ] ) ) {
 					continue;
 				}
+				// Every saved issue has a path; one without (a broken option) is dropped.
 				$path = $saved_paths[ $fp ] ?? null;
-				if ( null !== $path && isset( $checked[ $path ] ) ) {
+				if ( null === $path || isset( $checked[ $path ] ) ) {
 					continue;
 				}
 				$counts[ $fp ] = $count;
-				if ( null !== $path ) {
-					$paths[ $fp ] = $path;
-				}
+				$paths[ $fp ]  = $path;
 			}
 		}
 		ksort( $counts );
@@ -167,12 +165,12 @@ final class LastScan {
 		if ( ! is_array( $data ) ) {
 			return null;
 		}
-		foreach ( array( 'time', 'scanned', 'known', 'errors', 'new', 'baseline' ) as $key ) {
+		foreach ( array( 'time', 'scanned', 'known', 'errors', 'new', 'baseline', 'pages', 'paths' ) as $key ) {
 			if ( ! array_key_exists( $key, $data ) ) {
 				return null;
 			}
 		}
-		if ( ! is_array( $data['errors'] ) || ! is_array( $data['new'] ) || ! is_string( $data['baseline'] ) ) {
+		if ( ! is_array( $data['errors'] ) || ! is_array( $data['new'] ) || ! is_string( $data['baseline'] ) || ! is_array( $data['pages'] ) ) {
 			return null;
 		}
 
@@ -195,16 +193,13 @@ final class LastScan {
 			);
 		}
 
-		// Scans stored by 0.3.0 have no pages or paths.
 		$pages = array();
-		if ( isset( $data['pages'] ) && is_array( $data['pages'] ) ) {
-			foreach ( $data['pages'] as $page ) {
-				if ( is_string( $page ) ) {
-					$pages[] = $page;
-				}
+		foreach ( $data['pages'] as $page ) {
+			if ( is_string( $page ) ) {
+				$pages[] = $page;
 			}
 		}
-		$paths = isset( $data['paths'] ) ? self::stringMap( $data['paths'] ) : array();
+		$paths = self::stringMap( $data['paths'] );
 
 		return new self( (int) $data['time'], (int) $data['scanned'], (int) $data['known'], $errors, $rows, $data['baseline'], $pages, $paths );
 	}

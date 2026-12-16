@@ -83,25 +83,16 @@ final class LastScanTest extends TestCase
         $this->assertArrayNotHasKey($about->fingerprint(), $paths);
     }
 
-    public function test_accepting_keeps_saved_issues_whose_page_is_unknown(): void
+    public function test_accepting_drops_saved_issues_without_a_known_page(): void
     {
         $home  = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
         $about = new Issue('link-name', '/about/', '<a href="/x">', 'Link has no name.');
 
-        // A baseline saved by 0.3.0 has no page paths.
         $saved = Baseline::fromIssues([$home, $about]);
-        $scan  = LastScan::fromRun($this->run_with($home), $saved, 2, ['/', '/about/']);
+        $scan  = LastScan::fromRun($this->run_with($home), $saved, 2, ['/']);
 
         [$baseline] = $scan->acceptedBaseline($saved, []);
-        $this->assertSame([], $baseline->newIssues([$home, $about]));
-    }
-
-    public function test_a_scan_stored_by_0_3_0_still_loads(): void
-    {
-        $copy = LastScan::fromArray(['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => [], 'baseline' => '{"version":1,"issues":{}}']);
-        $this->assertNotNull($copy);
-        $this->assertSame([], $copy->pages);
-        $this->assertSame([], $copy->issuePaths);
+        $this->assertSame([$about], $baseline->newIssues([$home, $about]));
     }
 
     public function test_issue_rows_link_to_the_full_page_url(): void
@@ -148,7 +139,8 @@ final class LastScanTest extends TestCase
             'missing'    => [false],
             'string'     => ['nope'],
             'no time'    => [['scanned' => 1]],
-            'bad issues' => [['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => 'x', 'baseline' => '{}']],
+            'bad issues' => [['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => 'x', 'baseline' => '{}', 'pages' => [], 'paths' => []]],
+            'no pages'   => [['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => [], 'baseline' => '{}']],
         ];
     }
 
@@ -160,10 +152,11 @@ final class LastScanTest extends TestCase
             'known'    => 0,
             'errors'   => [],
             'baseline' => '{}',
-            'new'      => [['rule' => 'img-alt', 'path' => '/', 'snippet' => '<img>', 'message' => 'm', 'extra' => 'x'], 'junk'],
+            'pages'    => ['/'],
+            'paths'    => [],
+            'new'      => [['rule' => 'img-alt', 'path' => '/', 'url' => 'https://example.test/', 'snippet' => '<img>', 'message' => 'm', 'extra' => 'x'], 'junk'],
         ]);
         $this->assertNotNull($copy);
-        // Rows stored by 0.3.0 have no url.
-        $this->assertSame([['rule' => 'img-alt', 'path' => '/', 'url' => '', 'snippet' => '<img>', 'message' => 'm']], $copy->newIssues);
+        $this->assertSame([['rule' => 'img-alt', 'path' => '/', 'url' => 'https://example.test/', 'snippet' => '<img>', 'message' => 'm']], $copy->newIssues);
     }
 }
