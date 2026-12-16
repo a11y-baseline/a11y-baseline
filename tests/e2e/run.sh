@@ -110,6 +110,15 @@ grep -Eq '0 new issue\(s\), [1-9][0-9]* known' <<< "$page" || fail "rescan summa
 grep -q 'No new issues since the baseline.' <<< "$page" || fail "rescan message"
 echo "ok 7 - saved baseline hides known issues in the admin"
 
+# Saving a scan of fewer pages must keep the saved issues of the pages it did not check.
+page="$(web --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=1 "$URL/wp-admin/admin-post.php")"
+grep -Eq '1 page\(s\) scanned' <<< "$page" || fail "one-page scan: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
+page="$(web --data-urlencode action=a11y_baseline_accept --data-urlencode _wpnonce="$accept_nonce" "$URL/wp-admin/admin-post.php")"
+grep -q 'Baseline saved.' <<< "$page" || fail "accept after one-page scan"
+page="$(web --data-urlencode action=a11y_baseline_scan --data-urlencode _wpnonce="$scan_nonce" --data-urlencode limit=5 "$URL/wp-admin/admin-post.php")"
+grep -Eq '0 new issue\(s\), [1-9][0-9]* known' <<< "$page" || fail "issues of unchecked pages lost: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
+echo "ok 7b - saving a smaller scan keeps the other pages' issues"
+
 download="$(echo "$page" | grep -o 'href="[^"]*action=a11y_baseline_download[^"]*"' | sed -e 's/^href="//' -e 's/"$//' -e 's/&#038;/\&/g' -e 's/&amp;/\&/g')"
 web -o admin-baseline.json "$download"
 php -r 'exit(json_decode(file_get_contents("admin-baseline.json"), true)["version"] === 1 ? 0 : 1);' || fail "download: $(head -c 200 admin-baseline.json)"
