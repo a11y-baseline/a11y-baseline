@@ -71,10 +71,14 @@ web() { curl -sS -L -b "$JAR" -c "$JAR" "$@"; }
 nonce_for() { tr '\n' ' ' | grep -o "value=\"$1\"> *<input type=\"hidden\" id=\"_wpnonce\" name=\"_wpnonce\" value=\"[0-9a-f]*\"" | sed 's/.*value="\([0-9a-f]*\)"$/\1/'; }
 ADMIN="$URL/wp-admin/tools.php?page=a11y-baseline"
 
-web -o /dev/null -b "wordpress_test_cookie=WP%20Cookie%20check" \
-	--data-urlencode log=admin --data-urlencode pwd=admin --data-urlencode testcookie=1 "$URL/wp-login.php"
+# Log in as admin with auth cookies made by WordPress itself (no login form, so no cookie-check round trip).
+wp eval '
+$exp = time() + 3600;
+printf( "127.0.0.1\tFALSE\t/\tFALSE\t%d\t%s\t%s\n", $exp, AUTH_COOKIE, wp_generate_auth_cookie( 1, $exp, "auth" ) );
+printf( "127.0.0.1\tFALSE\t/\tFALSE\t%d\t%s\t%s\n", $exp, LOGGED_IN_COOKIE, wp_generate_auth_cookie( 1, $exp, "logged_in" ) );
+' > "$JAR"
 page="$(web "$ADMIN")"
-echo "$page" | grep -q '<h1>Accessibility Scan</h1>' || fail "admin page: $(echo "$page" | head -c 500)"
+echo "$page" | grep -q '<h1>Accessibility Scan</h1>' || fail "admin page: $(curl -sS -o /dev/null -D - -b "$JAR" "$ADMIN" | head -5) siteurl=$(wp option get siteurl)"
 web "$URL/wp-admin/plugins.php" | grep -q 'tools.php?page=a11y-baseline' || fail "no Scan link on the plugins screen"
 scan_nonce="$(echo "$page" | nonce_for a11y_baseline_scan)"
 [ -n "$scan_nonce" ] || fail "no scan nonce"
