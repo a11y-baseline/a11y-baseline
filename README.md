@@ -1,6 +1,8 @@
 # A11y Baseline
 
-Accessibility checks for WordPress in WP-CLI and CI. Record existing issues in a baseline and fail only on new ones.
+Accessibility checks for WordPress in wp-admin, WP-CLI and CI. Record existing issues in a baseline and see only new ones.
+
+In wp-admin, go to **Tools > Accessibility Scan**: run a scan, save the issues as a baseline, and download the baseline as `a11y-baseline.json` for CI.
 
 ```bash
 wp a11y scan                                                    # scan home + 50 latest pages/posts
@@ -15,7 +17,7 @@ Exit status: `0` no new issues, `1` new issues, `2` error or no page could be sc
 
 ## Install
 
-The plugin is under review on wordpress.org. Until it is listed there, install it from GitHub. It needs WordPress 6.4+, PHP 7.4+ and [WP-CLI](https://wp-cli.org/).
+The plugin is under review on wordpress.org. Until it is listed there, install it from GitHub. It needs WordPress 6.4+ and PHP 7.4+; the command line part needs [WP-CLI](https://wp-cli.org/).
 
 ```bash
 cd wp-content/plugins
