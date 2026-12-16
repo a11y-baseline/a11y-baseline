@@ -22,8 +22,9 @@ sed -e "s#{SQLITE_IMPLEMENTATION_FOLDER_PATH}#$SQLITE_DIR#" -e "s#{SQLITE_PLUGIN
 
 wp config create --dbname=wp --dbuser=wp --dbpass=wp --skip-check --quiet
 wp core install --url="$URL" --title=E2E --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email --quiet
-# wp_install() guesses siteurl from the CLI paths (".../site"); admin URLs need the real one.
+# wp_install() guesses siteurl and home from the CLI paths (".../site"); set the real URL.
 wp option update siteurl "$URL" --quiet
+wp option update home "$URL" --quiet
 ln -s "$REPO" "$SITE/wp-content/plugins/a11y-baseline"
 mkdir -p "$SITE/wp-content/mu-plugins"
 cp "$REPO/tests/e2e/fixture-formatter.php" "$SITE/wp-content/mu-plugins/"
