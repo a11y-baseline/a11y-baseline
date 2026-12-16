@@ -1,6 +1,6 @@
 === A11y Baseline ===
 Contributors: edevsh
-Tags: accessibility, wcag, a11y, wp-cli, ci
+Tags: accessibility, accessibility checker, wcag, a11y, audit
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -47,13 +47,9 @@ Automated checks find only part of all accessibility problems. Use them together
 
 The scan loads your pages through your own server. Some hosts block a site from loading itself; ask your host to allow it, or run `wp a11y scan` with WP-CLI instead.
 
-= How do I use the same baseline in CI? =
-
-Save a baseline on Tools > Accessibility Scan, press "Download baseline JSON", commit the file as `a11y-baseline.json` and run `wp a11y scan --baseline=a11y-baseline.json` in CI.
-
 = How do I use it in CI? =
 
-Run `wp a11y scan --baseline=a11y-baseline.json --update-baseline` once and commit the file. In CI run `wp a11y scan --baseline=a11y-baseline.json`. The command exits with code 1 when there are new issues and 2 when it could not scan any page (for example, the site is not reachable from the CI machine).
+You need a baseline file. Either save a baseline on Tools > Accessibility Scan and press "Download baseline JSON", or run `wp a11y scan --baseline=a11y-baseline.json --update-baseline` once. Commit the file as `a11y-baseline.json`. In CI run `wp a11y scan --baseline=a11y-baseline.json`. The command exits with code 1 when there are new issues and 2 when it could not scan any page (for example, the site is not reachable from the CI machine).
 
 = How do I scan only some pages? =
 
