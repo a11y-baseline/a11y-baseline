@@ -133,12 +133,15 @@ final class ScanPage {
 		$runner = new Runner( new WpFetcher(), new Scanner( Scanner::defaultRules( $skip_heading_order ? array( 'heading-order' ) : array() ) ) );
 		$run    = $runner->run( $urls );
 		$pages  = array();
+		$links  = array();
 		foreach ( $urls as $url ) {
+			$path           = Runner::pathOf( $url );
+			$links[ $path ] = $url;
 			if ( ! isset( $run->errors[ $url ] ) ) {
-				$pages[] = Runner::pathOf( $url );
+				$pages[] = $path;
 			}
 		}
-		$scan = LastScan::fromRun( $run, self::savedBaseline(), time(), $pages );
+		$scan = LastScan::fromRun( $run, self::savedBaseline(), time(), $pages, $links );
 
 		update_option( self::OPTION_LAST_SCAN, $scan->toArray(), false );
 		return $scan;
@@ -331,7 +334,7 @@ final class ScanPage {
 					<?php foreach ( $scan->newIssues as $row ) : ?>
 						<tr>
 							<td><code><?php echo esc_html( $row['rule'] ); ?></code></td>
-							<td><a href="<?php echo esc_url( home_url( $row['path'] ) ); ?>"><?php echo esc_html( $row['path'] ); ?></a></td>
+							<td><a href="<?php echo esc_url( $row['url'] ); ?>"><?php echo esc_html( $row['path'] ); ?></a></td>
 							<td><code><?php echo esc_html( $row['snippet'] ); ?></code></td>
 							<td><?php echo esc_html( $row['message'] ); ?></td>
 						</tr>

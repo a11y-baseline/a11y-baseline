@@ -98,6 +98,7 @@ grep -q 'Scan finished.' <<< "$page" || fail "scan notice: $(sed -e 's/<[^>]*>/ 
 grep -Eq '[1-9][0-9]* new issue\(s\), 0 known, [1-9] page\(s\) scanned' <<< "$page" || fail "scan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
 grep -q 'missing-alt.png' <<< "$page" || fail "img-alt issue not listed"
 wp option get a11y_baseline_last_scan --format=json > admin-scan.json
+grep -q "<a href=\"$URL/?page_id=$PAGE_ID\">" <<< "$page" || fail "issue row does not link to the scanned page URL: $(grep -o '<td><a href="[^"]*"' <<< "$page" | head -3)"
 echo "ok 6 - admin scan lists new issues"
 
 accept_nonce="$(echo "$page" | nonce_for a11y_baseline_accept)"

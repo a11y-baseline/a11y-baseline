@@ -26,7 +26,7 @@ final class LastScan {
 	/** @var array<string,string> URL => reason it could not be scanned. */
 	public $errors;
 
-	/** @var array<int,array{rule:string,path:string,snippet:string,message:string}> Issues not in the baseline. */
+	/** @var array<int,array{rule:string,path:string,url:string,snippet:string,message:string}> Issues not in the baseline. */
 	public $newIssues;
 
 	/** @var string Baseline JSON with every issue of this scan, saved when the user accepts it. */
@@ -40,7 +40,7 @@ final class LastScan {
 
 	/**
 	 * @param array<string,string>                                                 $errors
-	 * @param array<int,array{rule:string,path:string,snippet:string,message:string}> $new_issues
+	 * @param array<int,array{rule:string,path:string,url:string,snippet:string,message:string}> $new_issues
 	 * @param string[]                                                             $pages
 	 * @param array<string,string>                                                 $issue_paths
 	 */
@@ -56,9 +56,10 @@ final class LastScan {
 	}
 
 	/**
-	 * @param string[] $pages Paths of the pages that were fetched and checked.
+	 * @param string[]             $pages Paths of the pages that were fetched and checked.
+	 * @param array<string,string> $urls  Path => full URL of each scanned page, for links to the page.
 	 */
-	public static function fromRun( RunResult $run, ?Baseline $baseline, int $time, array $pages = array() ): self {
+	public static function fromRun( RunResult $run, ?Baseline $baseline, int $time, array $pages = array(), array $urls = array() ): self {
 		$new   = null === $baseline ? $run->issues : $baseline->newIssues( $run->issues );
 		$paths = array();
 		foreach ( $run->issues as $issue ) {
@@ -70,7 +71,7 @@ final class LastScan {
 			$run->scanned,
 			count( $run->issues ) - count( $new ),
 			$run->errors,
-			Report::rows( $new ),
+			self::rowsWithUrls( Report::rows( $new ), $urls ),
 			Baseline::fromIssues( $run->issues )->toJson(),
 			array_values( array_unique( $pages ) ),
 			$paths
@@ -78,10 +79,31 @@ final class LastScan {
 	}
 
 	/**
+	 * Adds the full URL of the page to each issue row. Issue paths include a subdirectory install's path,
+	 * so the URL cannot be rebuilt reliably with home_url( $path ).
+	 *
+	 * @param array<int,array{rule:string,path:string,snippet:string,message:string}> $rows
+	 * @param array<string,string>                                                 $urls Path => full URL.
+	 * @return array<int,array{rule:string,path:string,url:string,snippet:string,message:string}>
+	 */
+	private static function rowsWithUrls( array $rows, array $urls ): array {
+		$out = array();
+		foreach ( $rows as $row ) {
+			$out[] = array(
+				'rule'    => $row['rule'],
+				'path'    => $row['path'],
+				'url'     => $urls[ $row['path'] ] ?? '',
+				'snippet' => $row['snippet'],
+				'message' => $row['message'],
+			);
+		}
+		return $out;
+	}
+
+	/**
 	 * The baseline to save when this scan is accepted: every issue of this scan, plus the saved issues
 	 * of pages this scan did not check (fewer pages, or a page that could not be loaded).
 	 * A saved issue of a page this scan checked is dropped: it was fixed.
-	 * A saved issue whose page is not known (saved by 0.3.0) is kept.
 	 *
 	 * @param array<string,string> $saved_paths Fingerprint => page path of the saved issues.
 	 * @return array{0:Baseline,1:array<string,string>} The baseline and the page path of each of its issues.
@@ -96,14 +118,13 @@ final class LastScan {
 				if ( isset( $counts[ $fp ] ) ) {
 					continue;
 				}
+				// Every saved issue has a path; one without (a broken option) is dropped.
 				$path = $saved_paths[ $fp ] ?? null;
-				if ( null !== $path && isset( $checked[ $path ] ) ) {
+				if ( null === $path || isset( $checked[ $path ] ) ) {
 					continue;
 				}
 				$counts[ $fp ] = $count;
-				if ( null !== $path ) {
-					$paths[ $fp ] = $path;
-				}
+				$paths[ $fp ]  = $path;
 			}
 		}
 		ksort( $counts );
@@ -144,12 +165,12 @@ final class LastScan {
 		if ( ! is_array( $data ) ) {
 			return null;
 		}
-		foreach ( array( 'time', 'scanned', 'known', 'errors', 'new', 'baseline' ) as $key ) {
+		foreach ( array( 'time', 'scanned', 'known', 'errors', 'new', 'baseline', 'pages', 'paths' ) as $key ) {
 			if ( ! array_key_exists( $key, $data ) ) {
 				return null;
 			}
 		}
-		if ( ! is_array( $data['errors'] ) || ! is_array( $data['new'] ) || ! is_string( $data['baseline'] ) ) {
+		if ( ! is_array( $data['errors'] ) || ! is_array( $data['new'] ) || ! is_string( $data['baseline'] ) || ! is_array( $data['pages'] ) ) {
 			return null;
 		}
 
@@ -166,21 +187,19 @@ final class LastScan {
 			$rows[] = array(
 				'rule'    => (string) ( $row['rule'] ?? '' ),
 				'path'    => (string) ( $row['path'] ?? '' ),
+				'url'     => (string) ( $row['url'] ?? '' ),
 				'snippet' => (string) ( $row['snippet'] ?? '' ),
 				'message' => (string) ( $row['message'] ?? '' ),
 			);
 		}
 
-		// Scans stored by 0.3.0 have no pages or paths.
 		$pages = array();
-		if ( isset( $data['pages'] ) && is_array( $data['pages'] ) ) {
-			foreach ( $data['pages'] as $page ) {
-				if ( is_string( $page ) ) {
-					$pages[] = $page;
-				}
+		foreach ( $data['pages'] as $page ) {
+			if ( is_string( $page ) ) {
+				$pages[] = $page;
 			}
 		}
-		$paths = isset( $data['paths'] ) ? self::stringMap( $data['paths'] ) : array();
+		$paths = self::stringMap( $data['paths'] );
 
 		return new self( (int) $data['time'], (int) $data['scanned'], (int) $data['known'], $errors, $rows, $data['baseline'], $pages, $paths );
 	}

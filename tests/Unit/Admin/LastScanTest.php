@@ -83,31 +83,40 @@ final class LastScanTest extends TestCase
         $this->assertArrayNotHasKey($about->fingerprint(), $paths);
     }
 
-    public function test_accepting_keeps_saved_issues_whose_page_is_unknown(): void
+    public function test_accepting_drops_saved_issues_without_a_known_page(): void
     {
         $home  = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
         $about = new Issue('link-name', '/about/', '<a href="/x">', 'Link has no name.');
 
-        // A baseline saved by 0.3.0 has no page paths.
         $saved = Baseline::fromIssues([$home, $about]);
-        $scan  = LastScan::fromRun($this->run_with($home), $saved, 2, ['/', '/about/']);
+        $scan  = LastScan::fromRun($this->run_with($home), $saved, 2, ['/']);
 
         [$baseline] = $scan->acceptedBaseline($saved, []);
-        $this->assertSame([], $baseline->newIssues([$home, $about]));
+        $this->assertSame([$about], $baseline->newIssues([$home, $about]));
     }
 
-    public function test_a_scan_stored_by_0_3_0_still_loads(): void
+    public function test_issue_rows_link_to_the_full_page_url(): void
     {
-        $copy = LastScan::fromArray(['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => [], 'baseline' => '{"version":1,"issues":{}}']);
-        $this->assertNotNull($copy);
-        $this->assertSame([], $copy->pages);
-        $this->assertSame([], $copy->issuePaths);
+        // A subdirectory install: the path already includes /blog/.
+        $a    = new Issue('img-alt', '/blog/about/', '<img src="a.png">', 'Image has no alt attribute.');
+        $scan = LastScan::fromRun($this->run_with($a), null, 1, ['/blog/about/'], ['/blog/about/' => 'https://example.test/blog/about/']);
+
+        $this->assertSame('https://example.test/blog/about/', $scan->newIssues[0]['url']);
+        $this->assertSame('/blog/about/', $scan->newIssues[0]['path']);
+    }
+
+    public function test_issue_rows_without_a_known_url_get_an_empty_url(): void
+    {
+        $a    = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
+        $scan = LastScan::fromRun($this->run_with($a), null, 1);
+
+        $this->assertSame('', $scan->newIssues[0]['url']);
     }
 
     public function test_round_trips_through_a_stored_array(): void
     {
         $a    = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
-        $scan = LastScan::fromRun($this->run_with($a), null, 1700000000, ['/']);
+        $scan = LastScan::fromRun($this->run_with($a), null, 1700000000, ['/'], ['/' => 'https://example.test/']);
 
         $copy = LastScan::fromArray($scan->toArray());
         $this->assertNotNull($copy);
@@ -130,11 +139,12 @@ final class LastScanTest extends TestCase
             'missing'    => [false],
             'string'     => ['nope'],
             'no time'    => [['scanned' => 1]],
-            'bad issues' => [['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => 'x', 'baseline' => '{}']],
+            'bad issues' => [['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => 'x', 'baseline' => '{}', 'pages' => [], 'paths' => []]],
+            'no pages'   => [['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => [], 'baseline' => '{}']],
         ];
     }
 
-    public function test_issue_rows_keep_only_the_four_text_fields(): void
+    public function test_issue_rows_keep_only_the_five_text_fields(): void
     {
         $copy = LastScan::fromArray([
             'time'     => 1,
@@ -142,9 +152,11 @@ final class LastScanTest extends TestCase
             'known'    => 0,
             'errors'   => [],
             'baseline' => '{}',
-            'new'      => [['rule' => 'img-alt', 'path' => '/', 'snippet' => '<img>', 'message' => 'm', 'extra' => 'x'], 'junk'],
+            'pages'    => ['/'],
+            'paths'    => [],
+            'new'      => [['rule' => 'img-alt', 'path' => '/', 'url' => 'https://example.test/', 'snippet' => '<img>', 'message' => 'm', 'extra' => 'x'], 'junk'],
         ]);
         $this->assertNotNull($copy);
-        $this->assertSame([['rule' => 'img-alt', 'path' => '/', 'snippet' => '<img>', 'message' => 'm']], $copy->newIssues);
+        $this->assertSame([['rule' => 'img-alt', 'path' => '/', 'url' => 'https://example.test/', 'snippet' => '<img>', 'message' => 'm']], $copy->newIssues);
     }
 }
