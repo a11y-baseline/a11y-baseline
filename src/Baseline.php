@@ -52,6 +52,13 @@ final class Baseline {
 		return new self( $counts );
 	}
 
+	/**
+	 * @return array<string,int> Fingerprint => number of known occurrences.
+	 */
+	public function counts(): array {
+		return $this->counts;
+	}
+
 	public function toJson(): string {
 		// The core has no WordPress dependency, so wp_json_encode() is not available here.
 		return (string) json_encode( // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode

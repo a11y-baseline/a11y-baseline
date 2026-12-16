@@ -52,10 +52,62 @@ final class LastScanTest extends TestCase
         $this->assertSame([], $baseline->newIssues([$a, $b]));
     }
 
+    public function test_accepting_keeps_saved_issues_of_pages_the_scan_did_not_check(): void
+    {
+        $home    = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
+        $about   = new Issue('link-name', '/about/', '<a href="/x">', 'Link has no name.');
+        $contact = new Issue('label', '/contact/', '<input name="q">', 'Form field has no label.');
+
+        // Saved from a scan of three pages; this scan checked only the home page.
+        $saved = LastScan::fromRun($this->run_with($home, $about, $contact), null, 1, ['/', '/about/', '/contact/']);
+        [$saved_baseline, $saved_paths] = $saved->acceptedBaseline(null, []);
+        $scan = LastScan::fromRun($this->run_with($home), $saved_baseline, 2, ['/']);
+
+        [$baseline, $paths] = $scan->acceptedBaseline($saved_baseline, $saved_paths);
+        $this->assertSame([], $baseline->newIssues([$home, $about, $contact]));
+        $this->assertSame('/about/', $paths[$about->fingerprint()]);
+    }
+
+    public function test_accepting_drops_saved_issues_that_were_fixed_on_a_checked_page(): void
+    {
+        $home  = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
+        $about = new Issue('link-name', '/about/', '<a href="/x">', 'Link has no name.');
+
+        $saved = LastScan::fromRun($this->run_with($home, $about), null, 1, ['/', '/about/']);
+        [$saved_baseline, $saved_paths] = $saved->acceptedBaseline(null, []);
+        // /about/ was checked again and its issue is gone.
+        $scan = LastScan::fromRun($this->run_with($home), $saved_baseline, 2, ['/', '/about/']);
+
+        [$baseline, $paths] = $scan->acceptedBaseline($saved_baseline, $saved_paths);
+        $this->assertSame([$about], $baseline->newIssues([$home, $about]));
+        $this->assertArrayNotHasKey($about->fingerprint(), $paths);
+    }
+
+    public function test_accepting_keeps_saved_issues_whose_page_is_unknown(): void
+    {
+        $home  = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
+        $about = new Issue('link-name', '/about/', '<a href="/x">', 'Link has no name.');
+
+        // A baseline saved by 0.3.0 has no page paths.
+        $saved = Baseline::fromIssues([$home, $about]);
+        $scan  = LastScan::fromRun($this->run_with($home), $saved, 2, ['/', '/about/']);
+
+        [$baseline] = $scan->acceptedBaseline($saved, []);
+        $this->assertSame([], $baseline->newIssues([$home, $about]));
+    }
+
+    public function test_a_scan_stored_by_0_3_0_still_loads(): void
+    {
+        $copy = LastScan::fromArray(['time' => 1, 'scanned' => 1, 'known' => 0, 'errors' => [], 'new' => [], 'baseline' => '{"version":1,"issues":{}}']);
+        $this->assertNotNull($copy);
+        $this->assertSame([], $copy->pages);
+        $this->assertSame([], $copy->issuePaths);
+    }
+
     public function test_round_trips_through_a_stored_array(): void
     {
         $a    = new Issue('img-alt', '/', '<img src="a.png">', 'Image has no alt attribute.');
-        $scan = LastScan::fromRun($this->run_with($a), null, 1700000000);
+        $scan = LastScan::fromRun($this->run_with($a), null, 1700000000, ['/']);
 
         $copy = LastScan::fromArray($scan->toArray());
         $this->assertNotNull($copy);

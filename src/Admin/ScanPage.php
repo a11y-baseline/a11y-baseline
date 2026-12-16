@@ -26,6 +26,9 @@ final class ScanPage {
 	/** Option with the last LastScan as an array. */
 	const OPTION_LAST_SCAN = 'a11y_baseline_last_scan';
 
+	/** Option with the page path of each issue in the saved baseline, so a later save keeps issues of pages it did not check. */
+	const OPTION_BASELINE_PATHS = 'a11y_baseline_baseline_paths';
+
 	/** Option with the number of pages to scan. */
 	const OPTION_LIMIT = 'a11y_baseline_limit';
 
@@ -128,21 +131,35 @@ final class ScanPage {
 
 		$urls   = ( new UrlCollector() )->collect( array( 'page', 'post' ), $limit );
 		$runner = new Runner( new WpFetcher(), new Scanner( Scanner::defaultRules( $skip_heading_order ? array( 'heading-order' ) : array() ) ) );
-		$scan   = LastScan::fromRun( $runner->run( $urls ), self::savedBaseline(), time() );
+		$run    = $runner->run( $urls );
+		$pages  = array();
+		foreach ( $urls as $url ) {
+			if ( ! isset( $run->errors[ $url ] ) ) {
+				$pages[] = Runner::pathOf( $url );
+			}
+		}
+		$scan = LastScan::fromRun( $run, self::savedBaseline(), time(), $pages );
 
 		update_option( self::OPTION_LAST_SCAN, $scan->toArray(), false );
 		return $scan;
 	}
 
 	/**
-	 * Saves every issue of the last scan as the baseline. Returns false when there is no scan to accept.
+	 * Saves every issue of the last scan in the baseline, keeping saved issues of pages the scan did not check.
+	 * Returns false when there is no scan to accept.
 	 */
 	public function acceptLastScan(): bool {
 		$scan = self::lastScan();
 		if ( null === $scan || 0 === $scan->scanned ) {
 			return false;
 		}
-		update_option( self::OPTION_BASELINE, $scan->baselineJson, false );
+		try {
+			list( $baseline, $paths ) = $scan->acceptedBaseline( self::savedBaseline(), LastScan::stringMap( get_option( self::OPTION_BASELINE_PATHS, array() ) ) );
+		} catch ( \InvalidArgumentException $e ) {
+			return false;
+		}
+		update_option( self::OPTION_BASELINE, $baseline->toJson(), false );
+		update_option( self::OPTION_BASELINE_PATHS, $paths, false );
 		$scan->known    += $scan->newCount();
 		$scan->newIssues = array();
 		update_option( self::OPTION_LAST_SCAN, $scan->toArray(), false );
@@ -169,6 +186,7 @@ final class ScanPage {
 	public function handleReset(): void {
 		$this->authorize( 'a11y_baseline_reset' );
 		delete_option( self::OPTION_BASELINE );
+		delete_option( self::OPTION_BASELINE_PATHS );
 		delete_option( self::OPTION_LAST_SCAN );
 		$this->back( 'reset' );
 	}
@@ -326,7 +344,7 @@ final class ScanPage {
 				<p>
 					<?php submit_button( __( 'Save these issues as the baseline', 'a11y-baseline' ), 'secondary', 'submit', false ); ?>
 				</p>
-				<p class="description"><?php esc_html_e( 'Use this when you know about these issues and want the next scans to show only new ones.', 'a11y-baseline' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Use this when you know about these issues and want the next scans to show only new ones. Issues saved earlier for pages this scan did not check are kept.', 'a11y-baseline' ); ?></p>
 			</form>
 		<?php endif; ?>
 		<?php
