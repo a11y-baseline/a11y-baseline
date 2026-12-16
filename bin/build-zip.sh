@@ -11,7 +11,7 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
 # Only what the plugin needs at runtime. Committed files only, so local leftovers never ship.
-git -C "$REPO" archive --format=tar --prefix=a11y-baseline/ HEAD -- a11y-baseline.php readme.txt src | tar -x -C "$STAGE"
+git -C "$REPO" archive --format=tar --prefix=a11y-baseline/ HEAD -- a11y-baseline.php uninstall.php readme.txt src | tar -x -C "$STAGE"
 
 rm -f "$ZIP"
 (cd "$STAGE" && zip -qrX "$ZIP" a11y-baseline)

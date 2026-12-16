@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       A11y Baseline
  * Plugin URI:        https://github.com/a11y-baseline/a11y-baseline
- * Description:       Accessibility checks for WP-CLI and CI. Record existing issues in a baseline and fail only on new ones.
- * Version:           0.2.0
+ * Description:       Accessibility checks in wp-admin (Tools > Accessibility Scan), WP-CLI and CI. Record existing issues in a baseline and see only new ones.
+ * Version:           0.3.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            edevsh
@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'A11Y_BASELINE_VERSION', '0.2.0' );
+define( 'A11Y_BASELINE_VERSION', '0.3.0' );
+define( 'A11Y_BASELINE_FILE', __FILE__ );
 
 spl_autoload_register(
 	static function ( $class_name ) {
@@ -32,6 +33,10 @@ spl_autoload_register(
 		}
 	}
 );
+
+if ( is_admin() ) {
+	( new A11yBaseline\Admin\ScanPage() )->register();
+}
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	WP_CLI::add_command( 'a11y scan', A11yBaseline\Cli\ScanCommand::class );
