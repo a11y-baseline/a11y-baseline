@@ -93,6 +93,7 @@ grep -q 'Scan finished.' <<< "$page" || cat "$WORK/scan-headers.txt" >&2
 grep -q 'Scan finished.' <<< "$page" || fail "scan notice: $(sed -e 's/<[^>]*>/ /g' <<< "$page" | tr -s '[:space:]' ' ' | head -c 1500)"
 grep -Eq '[1-9][0-9]* new issue\(s\), 0 known, [1-9] page\(s\) scanned' <<< "$page" || fail "scan summary: $(echo "$page" | grep -o '[0-9]* new issue[^<]*')"
 grep -q 'missing-alt.png' <<< "$page" || fail "img-alt issue not listed"
+wp option get a11y_baseline_last_scan --format=json > admin-scan.json
 echo "ok 6 - admin scan lists new issues"
 
 accept_nonce="$(echo "$page" | nonce_for a11y_baseline_accept)"
@@ -110,6 +111,7 @@ web -o admin-baseline.json "$download"
 php -r 'exit(json_decode(file_get_contents("admin-baseline.json"), true)["version"] === 1 ? 0 : 1);' || fail "download: $(head -c 200 admin-baseline.json)"
 out="$(wp a11y scan --page="$PAGE" --baseline=admin-baseline.json --format=e2e)" || fail "CLI with the downloaded baseline failed: $out
 downloaded: $(cat admin-baseline.json)
+admin scan: $(cat admin-scan.json)
 CLI baseline: $(wp a11y scan --page="$PAGE" --baseline=cli-baseline.json --update-baseline --quiet; cat cli-baseline.json)
 CLI issues: $(wp a11y scan --page="$PAGE" --format=json || true)"
 echo "$out" | grep -q '^E2E new=0 known=[1-9]' || fail "CLI with downloaded baseline: $out"
