@@ -101,6 +101,24 @@ final class ScanPage {
 		return add_query_arg( array_merge( array( 'page' => self::SLUG ), $args ), admin_url( 'tools.php' ) );
 	}
 
+	/**
+	 * Link to the page of an issue row. Scans stored by 0.3.0 have no URL: the site's scheme and host
+	 * plus the stored path, which already includes a subdirectory install's path.
+	 *
+	 * @param array{path:string,url:string} $row Issue row.
+	 */
+	public static function pageLink( array $row ): string {
+		if ( '' !== $row['url'] ) {
+			return $row['url'];
+		}
+		$home = wp_parse_url( home_url() );
+		if ( ! is_array( $home ) || ! isset( $home['scheme'], $home['host'] ) ) {
+			return home_url( $row['path'] );
+		}
+		$port = isset( $home['port'] ) ? ':' . $home['port'] : '';
+		return $home['scheme'] . '://' . $home['host'] . $port . '/' . ltrim( $row['path'], '/' );
+	}
+
 	public static function limit(): int {
 		$limit = (int) get_option( self::OPTION_LIMIT, self::DEFAULT_LIMIT );
 		return min( self::MAX_LIMIT, max( 1, $limit ) );
@@ -133,12 +151,15 @@ final class ScanPage {
 		$runner = new Runner( new WpFetcher(), new Scanner( Scanner::defaultRules( $skip_heading_order ? array( 'heading-order' ) : array() ) ) );
 		$run    = $runner->run( $urls );
 		$pages  = array();
+		$links  = array();
 		foreach ( $urls as $url ) {
+			$path           = Runner::pathOf( $url );
+			$links[ $path ] = $url;
 			if ( ! isset( $run->errors[ $url ] ) ) {
-				$pages[] = Runner::pathOf( $url );
+				$pages[] = $path;
 			}
 		}
-		$scan = LastScan::fromRun( $run, self::savedBaseline(), time(), $pages );
+		$scan = LastScan::fromRun( $run, self::savedBaseline(), time(), $pages, $links );
 
 		update_option( self::OPTION_LAST_SCAN, $scan->toArray(), false );
 		return $scan;
@@ -331,7 +352,7 @@ final class ScanPage {
 					<?php foreach ( $scan->newIssues as $row ) : ?>
 						<tr>
 							<td><code><?php echo esc_html( $row['rule'] ); ?></code></td>
-							<td><a href="<?php echo esc_url( home_url( $row['path'] ) ); ?>"><?php echo esc_html( $row['path'] ); ?></a></td>
+							<td><a href="<?php echo esc_url( self::pageLink( $row ) ); ?>"><?php echo esc_html( $row['path'] ); ?></a></td>
 							<td><code><?php echo esc_html( $row['snippet'] ); ?></code></td>
 							<td><?php echo esc_html( $row['message'] ); ?></td>
 						</tr>
