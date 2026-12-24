@@ -7,6 +7,10 @@
 
 namespace A11yBaseline\WordPress;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use A11yBaseline\Fetcher;
 use A11yBaseline\FetchResult;
 

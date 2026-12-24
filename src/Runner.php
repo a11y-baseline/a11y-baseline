@@ -7,6 +7,10 @@
 
 namespace A11yBaseline;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 final class Runner {
 
 	/** @var Fetcher */

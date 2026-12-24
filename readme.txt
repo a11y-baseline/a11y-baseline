@@ -4,7 +4,7 @@ Tags: accessibility, accessibility checker, wcag, a11y, audit
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,6 +64,9 @@ Yes, add `--insecure`.
 1. Tools > Accessibility Scan with the new issues of the last scan.
 
 == Changelog ==
+
+= 0.3.1 =
+* Plugin files do nothing when they are requested directly instead of through WordPress.
 
 = 0.3.0 =
 * New admin screen, Tools > Accessibility Scan: run a scan, see new issues, save them as a baseline and download the baseline for CI.

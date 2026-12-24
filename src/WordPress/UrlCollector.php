@@ -7,6 +7,10 @@
 
 namespace A11yBaseline\WordPress;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 final class UrlCollector {
 
 	/**
