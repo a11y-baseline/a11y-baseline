@@ -7,6 +7,10 @@
 
 namespace A11yBaseline\Cli;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use A11yBaseline\Baseline;
 use A11yBaseline\Format\FormatterRegistry;
 use A11yBaseline\Format\ReportTargets;

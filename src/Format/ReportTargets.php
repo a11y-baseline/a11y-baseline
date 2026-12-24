@@ -8,6 +8,10 @@
 
 namespace A11yBaseline\Format;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 final class ReportTargets {
 
 	/**

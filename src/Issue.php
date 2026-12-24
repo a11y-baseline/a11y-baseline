@@ -7,6 +7,10 @@
 
 namespace A11yBaseline;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 final class Issue {
 
 	/** @var string Rule identifier, e.g. "img-alt". */

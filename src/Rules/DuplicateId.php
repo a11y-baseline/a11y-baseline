@@ -11,6 +11,10 @@
 
 namespace A11yBaseline\Rules;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use A11yBaseline\Page;
 
 final class DuplicateId extends AbstractRule {

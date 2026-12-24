@@ -8,6 +8,10 @@
 
 namespace A11yBaseline\Admin;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use A11yBaseline\Baseline;
 use A11yBaseline\Report;
 use A11yBaseline\RunResult;

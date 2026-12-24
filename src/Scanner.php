@@ -7,6 +7,10 @@
 
 namespace A11yBaseline;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use A11yBaseline\Rules;
 
 final class Scanner {

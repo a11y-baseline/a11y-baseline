@@ -8,6 +8,10 @@
 
 namespace A11yBaseline\Format;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 use A11yBaseline\Issue;
 use A11yBaseline\RunResult;
 
