@@ -85,4 +85,26 @@ final class ReleaseMetadataTest extends TestCase
     {
         $this->assertSame('https://github.com/a11y-baseline/a11y-baseline', $this->header($this->main(), 'Plugin URI'));
     }
+
+    /**
+     * wordpress.org reviewers ask that no plugin file runs when it is requested directly.
+     */
+    public function test_every_php_file_stops_when_loaded_outside_wordpress(): void
+    {
+        $guard = "/^if \( ! defined\( 'ABSPATH' \) \) \{\R\texit;\R\}$/m";
+        $files = array(self::ROOT . '/a11y-baseline.php');
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT . '/src')) as $file) {
+            if ($file->isFile() && 'php' === $file->getExtension()) {
+                $files[] = $file->getPathname();
+            }
+        }
+        $missing = array();
+        foreach ($files as $path) {
+            if (1 !== preg_match($guard, (string) file_get_contents($path))) {
+                $missing[] = substr($path, strlen(self::ROOT) + 1);
+            }
+        }
+        sort($missing);
+        $this->assertSame(array(), $missing, 'Files without the ABSPATH guard');
+    }
 }
